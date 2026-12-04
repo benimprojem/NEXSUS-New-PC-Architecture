@@ -79,7 +79,7 @@ Exact bit layout, descriptor alignment, versioning and ABI are not frozen by thi
 
 ## 7. Minimum Fabric service envelope
 
-The first integration operating point requires at least 128 B/cycle of Fabric read service and 128 B/cycle of Fabric write service concurrently. Read and write capacities are independent. A Fabric read may be routed to one or more target nodes while a write from another node is accepted in the same cycle. The implementation must sustain this service while CPU-native App RAM and Data RAM requests continue on their direct paths.
+The first integration operating point requires at least 128 B/cycle of aggregate System Fabric read service and 128 B/cycle of aggregate write service concurrently. Read and write capacities are independent. A Fabric read may be routed to one or more target nodes while a write from another node is accepted in the same cycle. This is a Fabric-wide minimum across RAM destinations, not 128 B/cycle per RAM controller. The implementation must sustain this service while CPU-native App RAM and Data RAM requests continue on their direct paths.
 
 An 8×64-bit physical bank group is only a 64 B/cycle candidate. It is not sufficient alone for the minimum Fabric service rate; controller topology must expose the required directional capacity through parallel groups, ports, replication or another validated design.
 

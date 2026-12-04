@@ -20,11 +20,7 @@ for name, symbol in required.items():
     assert name in en and symbol in en, (name, symbol, "English naming decision")
     assert name in tr and symbol in tr, (name, symbol, "Turkish naming decision")
 
-assert "single instance has no numeric suffix" in en
+assert "A singleton has no numeric suffix" in en
 assert "Tek örnek varsa sonuna sayı eklenmez" in tr
-assert "SPM1 | OS Workspace | OW | 8 KiB" in en
-assert "SPM2 | Task Workspace | TW | 8 KiB" in en
-assert "SPM3–SPM6 | Context Pool | CP0–CP3" in en
-assert "SPM7 | Exception Workspace | XW | 8 KiB" in en
-assert "SPM0 | Execution Buffer | EB" in en
+assert all(old not in en and old not in tr for old in ("SPM", "L0I", "PX", "P0–P7"))
 print("PASS: canonical singleton and multi-instance workspace names are synchronized (EN/TR).")

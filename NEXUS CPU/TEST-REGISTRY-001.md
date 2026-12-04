@@ -56,7 +56,7 @@ These tests are designed from the architecture contract upward. Implement them i
 | NEX-T019 | Physical register sub-bank topology sensitivity | Sweep 2/4/8/16 sub-banks and 1R/1W, 2R/1W, 2R/2W and 4R/2W per-bank candidates under distributed and concentrated register-access mixes; reject impossible single-instruction port footprints immediately; select no default topology | VALID |
 | NEX-T020 | Concurrent CPU-native and System Fabric RAM service | CPU direct App/Data RAM access progresses concurrently with GPU/other node requests routed by Fabric to RAM controllers; CPU is not a payload relay; independent App/Data progress, descriptor bounds and local backpressure are explicit; bank-group layout is not prescribed | IMPLEMENTED — CI pending |
 | NEX-T021 | System Fabric minimum bandwidth and multi-node distribution | At least 128 B/cycle read and 128 B/cycle write simultaneously; multiple destination nodes receive concurrent read traffic; independent read/write service, fairness, no CPU-native bandwidth deduction and no starvation | IMPLEMENTED — CI pending |
-| NEX-T021 | System Fabric minimum bandwidth and multi-node distribution | At least 128 B/cycle read and 128 B/cycle write simultaneously; multiple destination nodes receive concurrent read traffic; independent read/write service, fairness, no CPU-native bandwidth deduction and no starvation | PLANNED |
+
 
 ### 3.1 NEX-T001 implementation record
 
@@ -402,3 +402,11 @@ No new cross-architecture performance ranking is accepted until:
 - T020 verifies task descriptor range checks, direct CPU-native App/Data RAM progress alongside Fabric traffic, target-node payload reads/writes without CPU relay, and local backpressure isolation.
 - T021 verifies independent 128 B/cycle Fabric read/write service, simultaneous direction operation, multi-node distribution and bounded round-robin service under sustained traffic.
 - This is a deterministic service-contract model, not cycle-accurate RTL, physical bank timing or silicon validation.
+
+
+### 3.11 NEX-T020 / NEX-T021 Fabric service contract
+
+- Test file: `NEXUS CPU/tools/test_fabric_ram_service_t020.py`
+- T020 checks descriptor range boundaries, concurrent CPU-native App/Data progress, target-node payload access without CPU relay, and local backpressure isolation.
+- T021 checks 128 B/cycle aggregate Fabric read + write concurrently, multi-node distribution, and round-robin starvation prevention.
+- Validation scope is a deterministic service-contract model; it does not represent physical bank timing, RTL or silicon.

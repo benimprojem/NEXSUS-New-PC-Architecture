@@ -236,7 +236,7 @@ System Fabric must support, at minimum, **128 B/cycle of read service and 128 B/
 
 The 8×64-bit bank group provides 64 B/cycle and therefore does not, by itself, satisfy the Fabric minimum. RAM/controller implementation must provide enough parallel groups, read/write paths, replication or equivalent service resources while preserving CPU-native 64 B/cycle/core guarantees. CPU-native bandwidth is not deducted to create Fabric bandwidth.
 
-The required service envelope is evaluated independently for App RAM and Data RAM. Physical group count and placement remain implementation choices. Tests cover simultaneous directions, multi-destination distribution, fairness and local bank conflict/backpressure.
+The 128 B/cycle read + 128 B/cycle write minimum is an aggregate System Fabric service contract across its RAM destinations, not a requirement for 128 B/cycle in each RAM controller. Each controller contributes service according to the traffic mix while maintaining CPU-native guarantees. Physical group count and placement remain implementation choices. Tests cover simultaneous directions, multi-destination distribution, fairness and local bank conflict/backpressure.
 
 ## 7. Data RAM bank group
 
