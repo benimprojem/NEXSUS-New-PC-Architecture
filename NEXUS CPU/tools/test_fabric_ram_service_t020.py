@@ -25,6 +25,8 @@ class RoundRobinFabric:
         self.write_port = DirectionalPort(write_bytes)
         self.read_queues = {}
         self.write_queues = {}
+        self.read_cursor = 0
+        self.write_cursor = 0
 
     def enqueue(self, direction, node, request_id, byte_count):
         queues = self.read_queues if direction == "read" else self.write_queues
@@ -36,15 +38,23 @@ class RoundRobinFabric:
             ("read", self.read_port, self.read_queues),
             ("write", self.write_port, self.write_queues),
         ):
-            # Each destination gets one arbitration opportunity per cycle.
-            for node in sorted(list(queues)):
-                q = queues[node]
-                if not q:
-                    continue
-                request_id, size = q[0]
-                if port.serve(cycle, size):
-                    q.popleft()
-                    completed.append((direction, node, request_id, cycle))
+            # Stable enqueue order plus a rotating cursor implements round-robin.
+            nodes = list(queues)
+            if nodes:
+                cursor_name = "read_cursor" if direction == "read" else "write_cursor"
+                cursor = getattr(self, cursor_name) % len(nodes)
+                order = nodes[cursor:] + nodes[:cursor]
+                next_cursor = cursor
+                for offset, node in enumerate(order):
+                    q = queues[node]
+                    if not q:
+                        continue
+                    request_id, size = q[0]
+                    if port.serve(cycle, size):
+                        q.popleft()
+                        completed.append((direction, node, request_id, cycle))
+                        next_cursor = (nodes.index(node) + 1) % len(nodes)
+                setattr(self, cursor_name, next_cursor)
             for node in list(queues):
                 if not queues[node]:
                     del queues[node]
