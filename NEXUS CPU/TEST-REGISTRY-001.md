@@ -54,7 +54,8 @@ These tests are designed from the architecture contract upward. Implement them i
 | NEX-T017 | Cycle-level physical register-bank ports | Explicit RA/FA/DA/MA operand identities enforce configurable per-bank read/write ports; different banks proceed in parallel, same-bank port conflicts retry, same-cycle duplicate destinations serialize, and missing identity is rejected when physical-port mode is enabled | VALID |
 | NEX-T018 | Physical register sub-bank mapping | Configurable bank count per RA/FA/DA/MA class; register index maps deterministically by index modulo bank count; per-sub-bank read/write limits, collisions, parallelism and MA512 paired-entry accesses are tested without freezing a default topology | VALID |
 | NEX-T019 | Physical register sub-bank topology sensitivity | Sweep 2/4/8/16 sub-banks and 1R/1W, 2R/1W, 2R/2W and 4R/2W per-bank candidates under distributed and concentrated register-access mixes; reject impossible single-instruction port footprints immediately; select no default topology | VALID |
-| NEX-T020 | Concurrent CPU-native and System Fabric RAM service | CPU direct App/Data RAM access progresses concurrently with GPU/other node requests routed by Fabric to RAM controllers; CPU is not a payload relay; independent App/Data progress, descriptor bounds and local backpressure are explicit; bank-group layout is not prescribed | PLANNED |
+| NEX-T020 | Concurrent CPU-native and System Fabric RAM service | CPU direct App/Data RAM access progresses concurrently with GPU/other node requests routed by Fabric to RAM controllers; CPU is not a payload relay; independent App/Data progress, descriptor bounds and local backpressure are explicit; bank-group layout is not prescribed | IMPLEMENTED — CI pending |
+| NEX-T021 | System Fabric minimum bandwidth and multi-node distribution | At least 128 B/cycle read and 128 B/cycle write simultaneously; multiple destination nodes receive concurrent read traffic; independent read/write service, fairness, no CPU-native bandwidth deduction and no starvation | IMPLEMENTED — CI pending |
 | NEX-T021 | System Fabric minimum bandwidth and multi-node distribution | At least 128 B/cycle read and 128 B/cycle write simultaneously; multiple destination nodes receive concurrent read traffic; independent read/write service, fairness, no CPU-native bandwidth deduction and no starvation | PLANNED |
 
 ### 3.1 NEX-T001 implementation record
@@ -393,3 +394,11 @@ No new cross-architecture performance ranking is accepted until:
 - The controlled comparison normalizes only core count, CPU clock and CPU-to-data-memory bandwidth. Architecture-specific cache, memory latency, execution resources and instruction delivery remain distinct. Results are simulator estimates, not physical silicon measurements.
 - T011 status: **VALID** within the simulator comparison and artifact-audit scope above. T012 System Fabric integration remains deferred; Fabric was assumed operational and no Fabric integration test was run.
 - T012 System Fabric integration remains deferred; Fabric is assumed operational for this CPU comparison phase.
+
+
+### 3.11 NEX-T020 / NEX-T021 Fabric service contract
+
+- Test file: `NEXUS CPU/tools/test_fabric_ram_service_t020.py`
+- T020 verifies task descriptor range checks, direct CPU-native App/Data RAM progress alongside Fabric traffic, target-node payload reads/writes without CPU relay, and local backpressure isolation.
+- T021 verifies independent 128 B/cycle Fabric read/write service, simultaneous direction operation, multi-node distribution and bounded round-robin service under sustained traffic.
+- This is a deterministic service-contract model, not cycle-accurate RTL, physical bank timing or silicon validation.
