@@ -27,9 +27,15 @@ class RoundRobinFabric:
         self.write_queues = {}
         self.read_cursor = 0
         self.write_cursor = 0
+        self.read_order = []
+        self.write_order = []
 
     def enqueue(self, direction, node, request_id, byte_count):
-        queues = self.read_queues if direction == "read" else self.write_queues
+        is_read = direction == "read"
+        queues = self.read_queues if is_read else self.write_queues
+        order = self.read_order if is_read else self.write_order
+        if node not in order:
+            order.append(node)
         queues.setdefault(node, deque()).append((request_id, byte_count))
 
     def service_cycle(self, cycle):
@@ -38,26 +44,21 @@ class RoundRobinFabric:
             ("read", self.read_port, self.read_queues),
             ("write", self.write_port, self.write_queues),
         ):
-            # Stable enqueue order plus a rotating cursor implements round-robin.
-            nodes = list(queues)
+            # Keep a stable node ring even after a queue drains.
+            nodes = self.read_order if direction == "read" else self.write_order
             if nodes:
                 cursor_name = "read_cursor" if direction == "read" else "write_cursor"
                 cursor = getattr(self, cursor_name) % len(nodes)
                 order = nodes[cursor:] + nodes[:cursor]
-                next_cursor = cursor
-                for offset, node in enumerate(order):
-                    q = queues[node]
+                for node in order:
+                    q = queues.get(node)
                     if not q:
                         continue
                     request_id, size = q[0]
                     if port.serve(cycle, size):
                         q.popleft()
                         completed.append((direction, node, request_id, cycle))
-                        next_cursor = (nodes.index(node) + 1) % len(nodes)
-                setattr(self, cursor_name, next_cursor)
-            for node in list(queues):
-                if not queues[node]:
-                    del queues[node]
+                        setattr(self, cursor_name, (nodes.index(node) + 1) % len(nodes))
         return completed
 
 
