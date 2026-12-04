@@ -36,9 +36,33 @@ The topology must support the existing CPU contracts:
 
 The selected baseline therefore aligns one 8-bank group with a 512-bit aggregate data path.
 
-## 3. Recommended baseline: 8 banks × 64 bits
+## 2.1 Shared RAM access by CPU and System Fabric nodes
 
-**Recommended CPU-facing baseline: one bank group contains eight independently serviceable physical banks, each exposing a 64-bit local data slice.**
+**Architectural direction: RAM is a shared service endpoint, not a CPU-mediated transfer hub.**
+
+- The CPU retains its native, direct App RAM and Data RAM access paths. CPU requests do not traverse System Fabric.
+- GPU and other non-CPU nodes request code/data through System Fabric. Fabric delivers those requests to the appropriate App RAM or Data RAM controller; the CPU is not a forwarding agent.
+- CPU-native traffic and Fabric-originated traffic may be serviced concurrently. A GPU code/data request must not stop the CPU from continuing its own eligible RAM work, and CPU traffic must not globally block Fabric memory service.
+- App RAM and Data RAM remain independent memory systems/controllers. Each must support its own concurrent CPU-native and Fabric-originated request streams.
+- The memory controller and physical bank organization may arbitrate unavoidable same-bank, same-port, refresh, ECC, or power conflicts. Such conflicts are local resource contention, not a system-wide CPU stall.
+- Aggregate service capacity, queueing and QoS must be sized for simultaneous CPU and Fabric demand. The existing 64 B/cycle/core CPU-native connection is a CPU-side guarantee; Fabric-side capacity is a separate contract and must not be silently counted inside or deducted from it.
+- Physical bank-group count, placement, replication and grouping are implementation choices. They are acceptable when they satisfy the required CPU-native and Fabric-facing service curves, concurrency, fairness and latency. The group layout itself is not an architectural requirement.
+
+### Task handoff and completion
+
+The CPU remains the task coordinator, not the task's data-copy engine.
+
+1. CPU prepares a task descriptor/header containing at least target node/engine, code location and length, input-data location/length, output destination/capacity, task identifier/generation, access permissions and completion notification destination.
+2. Code and data remain in shared RAM at the declared locations. The target node fetches/reads them through its System Fabric connection and the RAM controller.
+3. The target node executes without requiring the CPU to relay each memory request or payload.
+4. The target writes results to the descriptor's output destination in RAM and publishes completion/status using the agreed completion mechanism.
+5. CPU receives the completion notification and inspects status/result metadata or consumes the result. CPU does not need to copy the entire output through its own registers/workspace.
+
+The descriptor format, address-domain rules, cache visibility/coherence, memory ordering, protection token, completion queue/interrupt protocol and fault recovery are **OPEN** and must be specified before the System Fabric integration test is considered complete.
+
+## 3. Physical bank-group candidate: 8 banks × 64 bits
+
+**Useful physical candidate: one bank group contains eight independently serviceable physical banks, each exposing a 64-bit local data slice.** This is not a fixed system-wide group count or placement.
 
 | Parameter | Baseline |
 |---|---:|
@@ -51,9 +75,9 @@ The selected baseline therefore aligns one 8-bank group with a 512-bit aggregate
 | Smaller aligned transfer | Uses the corresponding 1/2/4 bank slices |
 | Additional capacity | Add bank groups; do not widen the local 64-bit slice by default |
 
-This is the best starting balance for the current CPU because the aggregate group width matches the 512-bit maximum CPU data operation and P0 fetch interface target. It also keeps the physical read slice aligned with the existing MOSRAM 64-bit sense-block study.
+This is a convenient physical candidate because the aggregate group width matches the 512-bit maximum CPU data operation and P0 fetch interface target. It also keeps the physical read slice aligned with the existing MOSRAM 64-bit sense-block study. The architecture is defined by the service capacity and concurrency delivered to CPU and Fabric clients—not by requiring a particular number or arrangement of groups.
 
-The eight-bank count is a **per-group baseline**, not a claim that the entire App RAM or Data RAM contains only eight physical banks. Larger capacities and more concurrent request streams may use multiple groups/controllers.
+The eight-bank count is a **per-group candidate**, not a system-wide requirement and not a claim that the entire App RAM or Data RAM contains only eight physical banks. Multiple groups/controllers, replicated service slices, or another layout may be used to satisfy simultaneous CPU and Fabric demand.
 
 ## 4. Why eight banks rather than four or sixteen?
 
@@ -285,3 +309,18 @@ These references are comparative evidence for banked access paths, address-based
 - AMD, *Software Optimization Guide for the AMD Zen 5 Microarchitecture*, Publication 58455, Rev. 1.00 (2024): [AMD documentation portal](https://docs.amd.com/v/u/en-US/58455_1.00). Describes a banked L1 data cache, address-derived bank selection, multiple load pipes and separate store-commit resources.
 - Intel, *64 and IA-32 Architectures Optimization Reference Manual*, Order No. 248966: [Intel manual PDF](https://www.intel.com/content/dam/doc/manual/64-ia-32-architectures-optimization-manual.pdf). Documents an eight-bank L1 data-cache organization in the Sandy Bridge/Nehalem examples and explains bank-conflict effects.
  - Reproducible architectural mapping model: [tools/bank_mapping_model.py](tools/bank_mapping_model.py).\n- AMD, *Software Optimization Guide for the AMD Zen 4 Microarchitecture*, Publication 57647: [Guide PDF](https://www.numberworld.org/blogs/2024_8_7_zen5_avx512_teardown/57647_zen4_sog.pdf). Describes address-derived bank selection, bank conflicts and alignment-sensitive wide accesses.
+
+
+## 13. Shared CPU/Fabric service acceptance criteria
+
+The physical implementation is acceptable when tests demonstrate all of the following:
+
+- CPU-native App RAM and Data RAM paths meet their 64 B/cycle/core contract without routing through Fabric.
+- Fabric-originated requests from GPU/other nodes are accepted and serviced concurrently with CPU-native requests.
+- Independent destinations and independent App/Data controllers make progress simultaneously.
+- A Fabric request does not stall unrelated CPU RAM requests; only documented shared-resource conflicts may cause local backpressure.
+- CPU and Fabric clients both make progress under sustained contention; no starvation or hidden CPU relay dependency.
+- The aggregate controller/bank-group service capacity is sufficient for the agreed simultaneous load envelope. The CPU-native 512 B/cycle aggregate for eight cores and the separately specified Fabric demand are accounted independently.
+- Group count and physical placement may vary; tests assert service behavior and bandwidth, not a particular group layout.
+
+These criteria should become the memory/Fabric integration test contract (proposed NEX-T020). They do not yet prove silicon timing, power, or MOSRAM physical feasibility.

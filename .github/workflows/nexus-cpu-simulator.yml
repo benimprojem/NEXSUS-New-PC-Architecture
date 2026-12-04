@@ -741,4 +741,5 @@ jobs:
             /tmp/nexus-target-prefetch-overlap.json
             /tmp/nexus-app-ram-contention.json
             /tmp/nexus-app-ram-multicore-fairness.json
+            /tmp/nexus-register-subbank-topology.json
           if-no-files-found: ignore

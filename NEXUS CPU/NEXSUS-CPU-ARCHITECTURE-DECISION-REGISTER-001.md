@@ -300,42 +300,45 @@ The 8-core comparison configuration is an established test configuration. It doe
 
 ---
 
-## 10. Remaining work — only unfinished work
+## 10. Remaining work — current ordered plan
 
-Items already specified in architecture documents are not to be redesigned; they are to be verified or completed.
+Completed items are not reopened unless a new test or explicit design change requires it.
 
-### A. Immediate
-- [ ] Diagnose and fix regression failure in workflow [43787870423](https://github.com/benimprojem/NEXSUS-New-PC-Architecture/actions/runs/43787870423).
-- [ ] Rerun FMA result-latency sweep (3/4/5/6 cycles) with FP64=6 and FMA=4 held fixed.
-- [ ] Record dependency-chain latency separately from independent FMA issue throughput.
-- [ ] Re-run App RAM target/wrong-path contention and eight-core fairness sweeps after fixing the test syntax and stale workflow expectation; keep physical bank topology marked OPEN.
+### 1. CI and architecture records
+- [x] NEX-T019 sensitivity sweep passed on CI run [45490853958](https://github.com/benimprojem/NEXSUS-New-PC-Architecture/actions/runs/45490853958).
+- [x] Record NEX-T019 as VALID within its synthetic topology-sensitivity scope and preserve the run link.
+- [x] Upload the NEX-T019 JSON sweep output as a CI artifact.
+- [ ] Refresh this register and related documents after each milestone; do not keep completed work in the open-items list.
 
-### B. Register and execution connectivity
-- [ ] Confirm physical register read/write port counts.
-- [ ] Verify simultaneous operand reads for INT/FP64/FMA/VEC/ME512.
-- [ ] Verify writeback arbitration, forwarding, and structural hazards.
-- [ ] Verify MA pair access and ME512 result writeback.
+### 2. RAM service contract — CPU-native plus Fabric clients
+- [x] CPU has direct/native App RAM and Data RAM paths; CPU requests do not traverse System Fabric.
+- [x] GPU/other non-CPU nodes request code/data through System Fabric to the RAM controller; CPU is not the payload relay.
+- [x] RAM may service CPU-native and Fabric-originated traffic concurrently, with local bank/port conflicts and fair arbitration only where resources are actually shared.
+- [ ] Specify Fabric-side bandwidth/service curves independently from the 64 B/cycle/core CPU-native connection.
+- [ ] Define request queues, QoS/fairness, shared-bank conflict behavior, and acceptance tests for concurrent CPU+GPU/Fabric traffic.
+- [ ] Define task descriptor/header, address-domain permissions, cache visibility/order, result writeback and completion notification.
+- [ ] Validate aggregate capacity for simultaneous CPU-native and Fabric demand; group count/placement remains an implementation choice.
 
-### C. Data RAM implementation verification
-- [ ] Complete cycle-level tests for per-bank queues and arbitration.
-- [ ] Test simultaneous requests to distinct banks and conflicts to the same bank.
-- [ ] Test 128/256/512-bit split accesses, stripe crossings, and all-or-none admission.
-- [ ] Complete Data RAM MSHR/queue-capacity sensitivity tests.
-- [ ] Verify independent App RAM and Data RAM progress under concurrent load.
+### 3. Register physical topology
+- [x] NEX-T019 tested 32 configurations (2/4/8/16 sub-banks × four per-bank port candidates × distributed/concentrated patterns); no default topology selected.
+- [ ] Inspect and preserve the sweep JSON artifact; add compiler/register-allocator-derived traces and realistic mixed workload patterns.
+- [ ] Compare candidate conflict/stall, area, timing and power costs before selecting any physical topology.
 
-### D. Cache hierarchy specification and model
-- [x] Define physical scope/sharing and collaboration-scope working-set home: L1=1 MiB/core, L2=2 MiB/pair, L3=8 MiB/four-core group, L4=64 MiB+/eight-core group.
-- [ ] Define cache line, associativity, replacement, hit/miss timing, bandwidth, and ports.
-- [ ] Define write policy and coherence/visibility rules.
-- [ ] Integrate cache behavior with existing memory-domain ownership and access validation.
+### 4. Cache and workspace timing/ports
+- [x] Cache sharing and capacity groups are defined and tested.
+- [ ] Freeze cache line size, associativity, replacement, hit/miss latency, ports/bandwidth, write policy, coherence/visibility and memory-controller integration.
+- [ ] Define OS/WS physical bank/port/latency, WLOAD/WSTORE arbitration, XFER timing and domain-transition clearing/reinitialization.
+- [ ] Resolve canonical OS/WS naming in older context documents.
 
-### E. Full-system validation
-- [ ] Integrate execution, register ports, Data RAM, cache, and Fabric in the cycle-level model.
-- [ ] Run isolated and mixed INT/FP64/FMA/VEC/ME512 workloads.
-- [ ] Run memory-bound, cache-bound, and multi-core contention workloads.
-- [ ] Publish a consolidated result report with model limitations.
+### 5. System Fabric integration
+- [ ] Define packet/task descriptor, source/destination addressing, permissions, queue depths, arbitration/QoS, routing and flow control.
+- [ ] Integrate 2× CPU clock scheduling ticks with physical link width and destination service rate; do not infer 2× bandwidth from clock ratio.
+- [ ] Test CPU direct RAM progress alongside Fabric node requests, GPU code/data fetch, result writeback, completion notification, fairness and backpressure.
 
----
+### 6. Full architecture benchmark and comparison
+- [ ] After steps 1–5, rerun the manual full architecture benchmark with updated RAM/Fabric/cache/workspace models.
+- [ ] Rebuild normalized and native comparison reports; retain identical logical work and clearly state simulator-only assumptions.
+- [ ] Audit all generated artifacts and publish one consolidated report.
 
 ## 11. Conflict resolution and change log
 
