@@ -37,7 +37,7 @@ The architecture requires concurrent service, not a particular bank-group diagra
 - Physical banks, ports, queues, controller pipelines, refresh/ECC and power limits may create local contention.
 - A conflict may backpressure the affected request or bank. It must not globally stop unrelated CPU requests or independent App/Data service.
 - Fairness/QoS must prevent starvation under sustained mixed traffic.
-- Fabric-side service capacity is specified separately from CPU-native 64 B/cycle/core. Total RAM/controller capacity must cover the chosen simultaneous-load envelope.
+- Fabric-side service capacity is specified separately from CPU-native 64 B/cycle/core. The minimum is **128 B/cycle read and 128 B/cycle write concurrently**, with reads/writes distributable across multiple nodes. Total RAM/controller capacity must cover the chosen simultaneous-load envelope; CPU-native capacity is not reduced to make room for Fabric traffic.
 - Bank-group count, placement, interleaving and replication are implementation choices. Tests validate service rates and concurrency, not one fixed group layout.
 
 ## 4. Task descriptor/header
@@ -77,7 +77,13 @@ Exact bit layout, descriptor alignment, versioning and ABI are not frozen by thi
 - Cache coherence or explicit clean/invalidate/ownership transfer must ensure CPU and node observe correct code/data.
 - CPU task launch must not imply that CPU copies the entire code or data payload to the node.
 
-## 7. Open protocol decisions
+## 7. Minimum Fabric service envelope
+
+The first integration operating point requires at least 128 B/cycle of Fabric read service and 128 B/cycle of Fabric write service concurrently. Read and write capacities are independent. A Fabric read may be routed to one or more target nodes while a write from another node is accepted in the same cycle. The implementation must sustain this service while CPU-native App RAM and Data RAM requests continue on their direct paths.
+
+An 8×64-bit physical bank group is only a 64 B/cycle candidate. It is not sufficient alone for the minimum Fabric service rate; controller topology must expose the required directional capacity through parallel groups, ports, replication or another validated design.
+
+## 8. Open protocol decisions
 
 Before full Fabric integration, define:
 
@@ -89,7 +95,7 @@ Before full Fabric integration, define:
 - Completion queue/event/interrupt protocol and exactly-once semantics.
 - Fault, cancellation, timeout and recovery behavior.
 
-## 8. Validation plan
+## 9. Validation plan
 
 Proposed test: **NEX-T020 — Concurrent CPU-native and System Fabric RAM service**.
 

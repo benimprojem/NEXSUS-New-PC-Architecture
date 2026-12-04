@@ -59,3 +59,8 @@ Bu bileşenler araştırma ve tasarım önerileridir; tamamlanmış veya silikon
 ## Proje durumu
 
 NEXSUS araştırma ve mimari modelleme aşamasındadır. Simülasyon çıktıları parametre tabanlı model sonuçlarıdır; gerçek donanım performansı veya üretici CPU ölçümü değildir.
+
+
+## CPU architecture flow and progress
+
+See [Architecture Flow and Progress](NEXUS%20CPU/NEXSUS-CPU-ARCHITECTURE-FLOW-AND-PROGRESS-001.md) for the canonical App RAM, Data RAM, CPU execution and System Fabric flow, workstream status, and ordered implementation gates.

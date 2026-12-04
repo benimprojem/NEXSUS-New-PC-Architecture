@@ -1,5 +1,5 @@
-# NEXSUS CPU Task Scheduling and workspace Residency
-**Document ID:** NEXSUS-CPU-TASK-SCHEDULING-SPM-RESIDENCY-001  
+# NEXSUS CPU Task Scheduling and Workspace Residency
+**Document ID:** NEXSUS-CPU-TASK-SCHEDULING-WORKSPACE-RESIDENCY-001  
 **Status:** Architecture baseline proposal
 
 ## 1. Scope and fixed memory roles

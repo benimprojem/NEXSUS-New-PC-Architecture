@@ -200,11 +200,11 @@ The reported minimum rounds are an ideal bank-demand lower bound, not cycle-accu
 
 ## 6. App RAM code-fetch path
 
-App RAM is the instruction-source memory system. It is attached to the shared System Fabric and uses the same minimum bank-group organization as Data RAM: **8 banks × 64 bit = 512 bit (64 B) per group**. This is eight 64-bit banks, not 64 banks. The memory resource is fabric-attached and may serve multiple CPU/system clients; it is not a private physical bank island for one CPU.
+App RAM is the instruction-source memory system with a CPU-native path and a separate System Fabric-facing service path. Its physical bank-group candidate is **8 banks × 64 bit = 512 bit (64 B) per group**. This is eight 64-bit banks, not 64 banks. The group is a physical implementation candidate, not the complete service capacity for an eight-core CPU plus Fabric clients.
 
 The CPU-facing and internal refill rates are distinct:
 
-- Each CPU core has an independent **64 B/cycle** App RAM connection through System Fabric.
+- Each CPU core has an independent **direct/native 64 B/cycle** App RAM connection. CPU instruction fetch does not traverse System Fabric.
 - The eight-core block therefore has **512 B/cycle aggregate core-facing connection capacity**.
 - The App RAM → Code Cache (C0) refill stage is currently modeled at **16 B/cycle/core**. This is a downstream stage limit; it does not reduce or redefine the 64 B/cycle upstream connection.
 - C0 → Code Slots (CS) and CS → Execution Buffer (EB) are separate downstream stages and have their own rates.
@@ -212,8 +212,8 @@ The CPU-facing and internal refill rates are distinct:
 Canonical instruction path:
 
 ```text
-Fabric-attached App RAM bank groups
-  → per-core 64 B/cycle App RAM connection
+App RAM controller / RAM bank groups
+  → per-core direct/native 64 B/cycle CPU connection
   → Code Cache (C0), refill stage 16 B/cycle/core
   → Code Slots (CS0–CS7)
   → Code Stream Transfer (CST)
@@ -227,8 +227,16 @@ The 8-bank group describes physical memory-side organization and does not imply 
 - The OS selects task/logical-page requests and priorities. Consecutive logical pages may reside at non-contiguous App RAM addresses.
 - CST transfers selected logical code pages according to OS requests, not a sequential physical-address scan.
 - The two EB banks support inactive-bank filling while the active bank supplies instructions.
-- App RAM and Data RAM have separate memory paths/controllers and may make progress concurrently, while both remain attached to the shared System Fabric.
+- App RAM and Data RAM have separate controllers and CPU-native paths and may make progress concurrently. System Fabric-originated node requests enter the relevant RAM controller through a separate service interface.
 - App RAM writes/maintenance for loader and controlled code updates use a separately specified maintenance path.
+
+### 6.1 System Fabric-facing minimum service contract
+
+System Fabric must support, at minimum, **128 B/cycle of read service and 128 B/cycle of write service concurrently**. These are independent directional capacities, not a combined 128 B/cycle budget. Fabric must distribute concurrent reads to multiple destination nodes and accept writes while reads are active.
+
+The 8×64-bit bank group provides 64 B/cycle and therefore does not, by itself, satisfy the Fabric minimum. RAM/controller implementation must provide enough parallel groups, read/write paths, replication or equivalent service resources while preserving CPU-native 64 B/cycle/core guarantees. CPU-native bandwidth is not deducted to create Fabric bandwidth.
+
+The required service envelope is evaluated independently for App RAM and Data RAM. Physical group count and placement remain implementation choices. Tests cover simultaneous directions, multi-destination distribution, fairness and local bank conflict/backpressure.
 
 ## 7. Data RAM bank group
 

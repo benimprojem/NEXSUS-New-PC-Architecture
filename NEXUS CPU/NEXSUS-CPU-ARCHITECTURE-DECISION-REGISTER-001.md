@@ -279,11 +279,15 @@ The instruction encoding document remains a draft wherever it explicitly marks f
 
 **FIXED architectural direction**
 - System Fabric is the system-level communication and transfer infrastructure; CPU is not the mandatory transit point for all node-to-node transfers.
+- CPU has direct/native App RAM and Data RAM access paths. CPU-native requests do not traverse System Fabric.
+- System Fabric must provide at least **128 B/cycle read + 128 B/cycle write concurrently** as separate directional capacities.
+- Fabric must distribute simultaneous requests across multiple nodes. CPU-native App/Data bandwidth remains independently available and is not borrowed or reduced to satisfy Fabric traffic.
+- The 8×64-bit bank-group candidate is 64 B/cycle and cannot alone satisfy the 128 B/cycle Fabric minimum; RAM controllers require sufficient independent groups/ports/replication or an equivalent topology.
 - CPU, GPU, FAPU, NPU, MOSRAM, M-SSD, and I/O are independent nodes connected through the Fabric.
 - Node clocks, Fabric clock, and memory clocks are independent domains.
 - Dynamic routing, arbitration, traffic scheduling, flow control, QoS, and direct node-to-node transfer are part of the Fabric design direction.
 
-**FIXED clock relationship:** System Fabric runs at **2× the CPU core clock** for the current NEXSUS CPU baseline. One CPU cycle therefore contains two Fabric scheduling ticks. The Fabric uses these faster ticks to time-interleave requests, independently schedule destination queues, and keep eligible output paths continuously occupied. Different destinations may receive transfers in the same CPU-cycle window, creating an effectively simultaneous view without requiring every physical write to occur at the exact same instant.\n\n**OPEN:** final physical lane count, lane allocation granularity, routing topology, protocol/packet details, destination queue depths, arbitration/QoS policy, and silicon-level latency/throughput. The 2× clock ratio improves scheduling opportunity; it does not by itself double a link's byte bandwidth. Link width, port count, destination service rate, and contention still bound throughput.
+**FIXED clock relationship:** System Fabric runs at **2× the CPU core clock** for the current NEXSUS CPU baseline. One CPU cycle therefore contains two Fabric scheduling ticks. The Fabric uses these faster ticks to time-interleave requests, independently schedule destination queues, and keep eligible output paths continuously occupied. Different destinations may receive transfers in the same CPU-cycle window, creating an effectively simultaneous view without requiring every physical write to occur at the exact same instant.\n\n**OPEN:** final physical lane count beyond the minimum service contract, lane allocation granularity, routing topology, protocol/packet details, destination queue depths, arbitration/QoS policy, and silicon-level latency/throughput. The 2× clock ratio improves scheduling opportunity; it does not by itself double a link's byte bandwidth. Link width, port count, destination service rate, and contention still bound throughput.
 
 ---
 
