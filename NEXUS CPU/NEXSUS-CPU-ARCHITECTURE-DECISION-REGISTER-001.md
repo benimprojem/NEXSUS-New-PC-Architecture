@@ -331,8 +331,9 @@ Completed items are not reopened unless a new test or explicit design change req
 - [ ] Compare candidate conflict/stall, area, timing and power costs before selecting any physical topology.
 
 ### 4. Cache and workspace timing/ports
-- [x] Cache sharing and capacity groups are defined and tested.
-- [ ] Freeze cache line size, associativity, replacement, hit/miss latency, ports/bandwidth, write policy, coherence/visibility and memory-controller integration.
+- [x] Cache sharing/capacity groups are defined and tested by T005.
+- [x] Added `NEXSUS-CPU-CACHE-BEHAVIOR-001.md` to separate fixed topology from simulator-only values and enumerate required policy/visibility tests.
+- [ ] Decide line size, associativity, replacement, write policy, coherence/visibility, per-level ports/bandwidth, MSHR/refill depth and physical timing; current 64-B/LRU/latency values remain simulator assumptions.
 - [ ] Define OS/WS physical bank/port/latency, WLOAD/WSTORE arbitration, XFER timing and domain-transition clearing/reinitialization.
 - [x] Resolve canonical symbol in the current workspace and memory-path naming references: OS Space = OS, Work Space = WS.
 - [ ] Audit older context/interface documents and update active prose; retain legacy labels only in clearly marked historical migration notes.
