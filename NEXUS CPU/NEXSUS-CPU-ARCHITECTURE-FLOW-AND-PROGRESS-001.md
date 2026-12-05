@@ -76,7 +76,7 @@ Minimum Fabric service: **128 B/cycle read + 128 B/cycle write concurrently**, i
 | CodeFlow | C0 64 KiB; CS 8×2 KiB; EB 2×2 KiB | T003/T013 valid |
 | Cache | 8×L1 / 4×L2 / 2×L3 / 1×L4 | T005 valid; behavior contract draft added; line/assoc/write/coherence/ports remain open |
 | Execution | ALU8, Logic8, Compare8, FP64×6, FMA×4, VEC×2, ME512×1 | T006 valid |
-| Register | RA/FA/DA 32×64-bit; MA 32×256-bit; RAC 80R/64W | T007/T015–T019 valid; physical sub-bank default unselected |
+| Register | RA/FA/DA 32×64-bit; MA 32×256-bit; G0/G1 16+16; RAC 80R/64W | T024 logical contract, T025 dependency traces and T026 class-port sensitivity VALID; physical ports remain OPEN |
 
 ## 6. Workstreams and task ownership
 
@@ -91,13 +91,17 @@ Minimum Fabric service: **128 B/cycle read + 128 B/cycle write concurrently**, i
 
 Every task follows: **specification → implementation → independent test → independent audit → correction → full CI → status/report update**. Parallel tasks do not edit the same file without coordinator ownership.
 
-## 7. Ordered plan
-1. CI and architecture records: CI #563 passed (commit 6cbf0ff); T020/T021 service-contract tests VALID at model scope.
-2. RAM capacity: 8×64-bit bank group = 64 B/cycle capacity unit. Per-core native paths require 8 group-equivalents per RAM system for the 8-core aggregate (512 B/cycle); Fabric adds 128 B/cycle read + 128 B/cycle write concurrently. Port-dependent sizing arithmetic is recorded in MEMORY-BANK-TOPOLOGY-001; physical port mode, placement and per-destination service curves remain OPEN.
-3. Physical register topology: T019 artifact from CI #563 inspected (32 cases, 24 rounds, 168 ops/case); all completed cases report 142 cycles / IPC 1.183. No default selected. T022 passed full CI #567 (run #47473985189, 41/41 steps); physical topology remains OPEN pending compiler/register-allocator traces and realistic workload sensitivity.
-4. Cache/workspace timing and ports: cache behavior draft separates fixed topology from model-only line/latency/LRU/port assumptions; line/associativity, write policy, coherence/visibility, ports/MSHRs remain open. Workspace cycle-model baseline is now recorded in `NEXSUS-CPU-WORKSPACE-TIMING-001.md`; NEX-T023 implementation/CI remains open.
-5. System Fabric service contract: T020/T021 VALID in CI #563; physical RAM-controller implementation, visibility/coherence and end-to-end node integration remain open.
-6. Full architecture benchmark: only after 1–5; regenerate comparison report from one validated revision.
+## 7. Ordered plan and current checkpoint
 
+1. **CI/architecture records (P0):** T020/T021 service-contract tests VALID on CI #563; T023 OS/WS timing/protection-epoch model VALID on CI #578; T024 logical 16+16 register-group contract VALID on CI #583. T025 dependency-bearing register trace sweep VALID on CI #594. T026 class-specific RAC port sensitivity VALID on CI #47489260732 (44/44 steps, 143/143 completed rows). Historical T019 results remain retained; its old physical-topology ranking is not a final implementation decision.
+2. **Next: NEX-T027 destination-conflict attribution (P0/P1):** audit the T025 linear-scan trace allocator's dead-result release behavior and distinguish same-destination conflicts caused by test-register reuse from true simultaneous writeback pressure. Add explicit tests for same-cycle destination uniqueness, dependency/liveness preservation and dead-result handling before changing any hardware arbitration model.
+3. **RAM capacity/layout (P1):** 8×64-bit bank group = 64 B/cycle capacity unit. Per-core native App/Data paths require eight group-equivalents per RAM system for the eight-core aggregate (512 B/cycle). Fabric additionally requires 128 B/cycle read + 128 B/cycle write concurrently. Physical port mode, bank placement, independent read/write implementation and per-destination service curves remain OPEN.
+4. **Physical register implementation (P1):** retain 8 sub-banks/class and 2R/2W only as comparison references. T026 shows RA 1R/1W regression and DA 4R/2W benefit in the mixed VEC+ME512 trace, but class upgrades propagate to DA. No physical port default is selected. Re-evaluate after T027 trace audit and production-allocator-quality traces.
+5. **OS/WS implementation (P2):** T023 model contract is VALID; physical SRAM timing, RAC arbitration implementation, silicon protection behavior, power and clear timing remain OPEN. Continue workspace bank/port implementation and validation without relabeling model assumptions as physical measurements.
+6. **Cache behavior (P2):** sharing/capacity topology is fixed and documented; line size, associativity, replacement, write policy, coherence/visibility, ports, MSHRs and refill timing remain OPEN.
+7. **System Fabric T012 (P2):** packet/task descriptor, address/permission contract, queues, arbitration/QoS, routing, flow control and end-to-end CPU-native/Fabric concurrency remain OPEN. T020/T021 validate only the deterministic service contract.
+8. **Full architecture benchmark (P3):** blocked until P0–P2 foundations above are complete. Then regenerate normalized/native comparisons from one validated revision and publish one consolidated report.
+
+NEX-T027 is the next active task. Do not reopen completed T023–T026 contracts except when a new test demonstrates a concrete regression or missing invariant.
 ## 8. Status discipline
 FIXED is an architecture decision, not silicon validation. VALID means the named test passed on a recorded commit. OPEN means implementation, measurement or protocol is incomplete. T020/T021 are VALID for the tested deterministic service model on CI #563; T022 is VALID on CI #567 for the simulator throughput gate. None of these results claim RTL or physical validation.
