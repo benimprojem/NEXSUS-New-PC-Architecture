@@ -29,14 +29,17 @@ class RegisterSubbankTopologySweepTests(unittest.TestCase):
         self.assertEqual(row["status"], "infeasible")
         self.assertIn("requires", row["reason"])
 
-    def test_four_bank_one_read_write_port_concentrated_pattern_completes(self):
+    def test_four_bank_concentrated_pattern_respects_group_local_conflicts(self):
+        # The corrected mapping gives each logical 16-entry group its own
+        # sub-banks. The concentrated FMA operand pattern now correctly
+        # exposes a single-instruction same-sub-bank conflict at 1R/1W.
         row = next(r for r in run_sweep(rounds=2)["results"]
                    if r["pattern"] == "concentrated"
                    and r["bank_count_per_class"] == 4
                    and r["read_ports_per_bank"] == 1
                    and r["write_ports_per_bank"] == 1)
-        self.assertEqual(row["status"], "completed")
-        self.assertEqual(row["retired_ops"], row["logical_ops"])
+        self.assertEqual(row["status"], "infeasible")
+        self.assertIn("requires", row["reason"])
 
 
 if __name__ == "__main__":
