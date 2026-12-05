@@ -66,8 +66,12 @@ class FlexibleRACBudgetT029(unittest.TestCase):
         })
         self.assertEqual(result["read_slots_granted"], 80)
         self.assertEqual(result["write_slots_granted"], 64)
-        self.assertEqual(result["physical_reads"], {})
-        self.assertEqual(result["physical_writes"], {})
+        self.assertEqual(result["physical_reads"], {
+            "RA": 30, "FA": 30, "DA": 12, "MA": 2
+        })
+        self.assertEqual(result["physical_writes"], {
+            "RA": 20, "FA": 20, "DA": 8, "MA": 4
+        })
 
     def test_one_region_can_use_capacity_not_reserved_by_idle_regions(self):
         allocator = RACAllocator()
