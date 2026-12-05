@@ -29,6 +29,12 @@ The selected global logical budget remains **80 reads + 64 writes per cycle**, i
 
 Every instruction reserves all source reads and destination writes atomically. Group availability and RAC availability are both required. Wide operands expand normally: each 256-bit MA entry consumes four 64-bit slots; ME512 consumes eight slots per source/destination. FP128 consumes its two FA entries. Loads/stores retain their DA semantics.
 
+## 3. Physical sub-bank baseline
+
+Selected starting topology: **4 physical sub-banks per logical group, 8 per architectural register class, 32 total across RA/FA/DA/MA**. Each physical sub-bank holds four entries from its group. The deterministic baseline mapping is `group × 4 + (index_within_group mod 4)`.
+
+This count is a physical organization baseline, not a per-bank port-count decision. Port replication, read/write ports, operand collection and arbitration must be swept independently. The 80R/64W RAC remains a global logical admission budget.
+
 ## 3. Workload-derived traces
 
 Use existing deterministic workload builders without changing logical operations or dependency edges:
@@ -53,7 +59,7 @@ First validate logical semantics with directed tests:
 6. verify RA/FA/DA/MA isolation and RB/RC/RD aliasing.
 7. verify FP128 and MA/ME512 multi-entry footprints crossing or occupying group boundaries.
 
-Then replay the same workload-derived traces against physical candidates (2/4/8/16 sub-banks per logical group, and documented per-bank port candidates) while holding issue width, execution latency, RAC 80R/64W, core count and logical work fixed. Report completed operations, cycles/IPC, per-class/per-group/per-bank stalls, destination conflicts, infeasible footprints, trace coverage and allocation assumptions.
+Then replay the same workload-derived traces against physical candidates (2/4/8/16 sub-banks per logical group (4 is the selected baseline), and documented per-bank port candidates) while holding issue width, execution latency, RAC 80R/64W, core count and logical work fixed. Report completed operations, cycles/IPC, per-class/per-group/per-bank stalls, destination conflicts, infeasible footprints, trace coverage and allocation assumptions.
 
 A physical candidate may be ranked only if workload-derived traces produce measurable differences and all candidates complete the same logical work. If they tie, report no ranking and identify the remaining bottleneck. Never use physical sub-bank sweeps to reopen the fixed 16+16 logical partition.
 
