@@ -50,11 +50,13 @@ WSTORE.OSSpace.W64 [RA5 + 0x40], DA2
 - Erişimler doğal hizalı olmalıdır; tam erişim aralığı 8 KiB sınırları içinde kalmalıdır.
 - WLOAD/WSTORE DA staging bankını kullanır. RA/FA/MA register banklarıyla veri alışverişi mevcut MOV.DA.RA / MOV.RA.DA, MOV.DA.FA / MOV.FA.DA ve MOV.DA.MA / MOV.MA.DA komutlarıyla açıkça yapılır.
 - OSSpace/WS ile L1–L4 Data RAM arasında büyük aralık aktarımı XFER.WS.MEM veya XFER.WS.START ile yapılır; XFER.WAIT asenkron aktarımın tamamlanmasını bekler.
-- CPU kaynaklı WLOAD/WSTORE işlemleri hem workspace hem DA lane erişimlerini RA/FA/DA/MA ile ortak RAC 32R+32W bütçesinden sayar. XFER.WS.MEM doğrudan blok yolu DA staging ve RAC register slotlarını kullanmaz. Workspace bank/port sayısı ve erişim bant genişliği ayrı mikro-mimari konudur.
+- CPU kaynaklı WLOAD/WSTORE işlemleri hem workspace hem DA lane erişimlerini RA/FA/DA/MA ile ortak RAC 80R+64W bütçesinden sayar. XFER.WS.MEM doğrudan blok yolu DA staging ve RAC register slotlarını kullanmaz. Workspace bank/port sayısı ve erişim bant genişliği ayrı mikro-mimari konudur.
 
 Tam operand, fault, permission ve encoding kuralları [NEXSUS-CPU-WORKSPACE-ADDRESSING-AND-TRANSFER-001.md](NEXSUS-CPU-WORKSPACE-ADDRESSING-AND-TRANSFER-001.md) ve Instruction Encoding belgesinde tanımlıdır.
 
 ## 4. Register Bankları ve Görünümleri
+
+NEXSUS CPU dört bağımsız register bankı kullanır. Her 32 girişli bank mantıksal olarak iki bağımsız erişim grubuna ayrılır: G0=0–15 ve G1=16–31. Gruplar aynı çevrimde bağımsız okuma ve yazma yapabilir; farklı hedeflere G0/G1 üzerinden çift yazım desteklenir. Bu, fiziksel SRAM sayısını veya port yerleşimini sabitlemez.
 
 NEXSUS CPU dört bağımsız register bankı kullanır:
 
