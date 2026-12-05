@@ -51,13 +51,13 @@ class FlexibleRACBudgetT029(unittest.TestCase):
         hot_compute = RACRequest(
             "hot-compute-domain",
             reads=accesses("RA", 0, 30) + accesses("FA", 0, 30),
-            writes=accesses("RA", 0, 25) + accesses("FA", 0, 25),
+            writes=accesses("RA", 0, 20) + accesses("FA", 0, 20),
             age=10,
         )
         data_stage = RACRequest(
             "data-stage-domain",
-            reads=accesses("DA", 0, 10) + accesses("MA", 0, 2, slots=4),
-            writes=accesses("DA", 0, 7) + accesses("MA", 8, 4, slots=4),
+            reads=accesses("DA", 0, 12) + accesses("MA", 0, 2, slots=4),
+            writes=accesses("DA", 0, 8) + accesses("MA", 8, 4, slots=4),
             age=9,
         )
         result = allocator.allocate_cycle([hot_compute, data_stage])
