@@ -35,9 +35,9 @@ Selected starting topology: **4 physical sub-banks per logical group, 8 per arch
 
 This count is a physical organization baseline, not a per-bank port-count decision. Port replication, read/write ports, operand collection and arbitration must be swept independently. The 80R/64W RAC remains a global logical admission budget.
 
-## 3. Workload-derived traces
+## 4. Workload-derived traces
 
-Use existing deterministic workload builders without changing logical operations or dependency edges:
+Use `build_composite_workload(scale=1)` as the canonical deterministic source without changing logical operations or dependency edges. The NEX-T025 trace builder adds explicit register identities with a deterministic live-range-preserving linear-scan allocator; it is not the production compiler allocator. It records allocator pressure and refuses a trace if 32 entries are insufficient. Workload categories include:
 - scalar/control and independent integer streams;
 - pointer graph and memory-dependent operations;
 - dense numeric tile and streaming transform;
@@ -48,7 +48,7 @@ Assign virtual destination IDs from operation sequence IDs; dependencies become 
 
 Allocation must use both logical groups rather than mapping every value into one group. Record allocation pressure, live-range peak, spills/reloads (if modeled), per-class operand counts and trace coverage. Do not claim compiler allocator fidelity until emitted by the real compiler allocator.
 
-## 4. Required tests and comparisons
+## 5. Required tests and comparisons
 
 First validate logical semantics with directed tests:
 1. G0 read + G1 write in one cycle.
@@ -59,11 +59,11 @@ First validate logical semantics with directed tests:
 6. verify RA/FA/DA/MA isolation and RB/RC/RD aliasing.
 7. verify FP128 and MA/ME512 multi-entry footprints crossing or occupying group boundaries.
 
-Then replay the same workload-derived traces against physical candidates (2/4/8/16 sub-banks per logical group (4 is the selected baseline), and documented per-bank port candidates) while holding issue width, execution latency, RAC 80R/64W, core count and logical work fixed. Report completed operations, cycles/IPC, per-class/per-group/per-bank stalls, destination conflicts, infeasible footprints, trace coverage and allocation assumptions.
+Then replay the same workload-derived traces against physical candidates (2/4/8/16 sub-banks per register class, equivalent to 1/2/4/8 per logical group; 8 per class / 4 per group is the selected baseline) and documented per-bank port candidates while holding issue width, execution latency, RAC 80R/64W, core count and logical work fixed. Report completed operations, cycles/IPC, per-class/per-group/per-bank stalls, destination conflicts, infeasible footprints, trace coverage and allocation assumptions.
 
-A physical candidate may be ranked only if workload-derived traces produce measurable differences and all candidates complete the same logical work. If they tie, report no ranking and identify the remaining bottleneck. Never use physical sub-bank sweeps to reopen the fixed 16+16 logical partition.
+A physical candidate may be ranked only if dependency-bearing workload-derived traces produce measurable differences and all completed candidates retire the same logical work. Preserve G0/G1 separation in physical mapping: `bank = group * (bank_count_per_class / 2) + (index_within_group mod (bank_count_per_class / 2))`. A physical bank count is even; 8 per class means 4 sub-banks per logical group. If they tie, report no ranking and identify the remaining bottleneck. Never use physical sub-bank sweeps to reopen the fixed 16+16 logical partition.
 
-## 5. Non-goals and open items
+## 6. Non-goals and open items
 
 - No change to 32 architectural entries per class.
 - No fixed physical SRAM macro count, placement, area, power or timing claim.
