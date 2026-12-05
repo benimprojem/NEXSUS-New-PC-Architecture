@@ -104,7 +104,12 @@ def build_dependency_trace(ops):
 
         layout = _result_layout(op)
         write_accesses = []
-        if layout is not None:
+        # A result with no consumer is a sink, not an architectural register
+        # write. Keep the operation in the trace (so execution/retirement work
+        # is preserved), but do not allocate a destination that can create a
+        # synthetic same-cycle WAW conflict. Values with consumers retain their
+        # full live range and receive ordinary architectural register identities.
+        if layout is not None and op.seq in last_use:
             bank, width_entries = layout
             allocator.allocate(op.seq, bank, width_entries, position & 1)
             _bank, indices = allocator.mapping[op.seq]
@@ -119,14 +124,15 @@ def build_dependency_trace(ops):
             rac_write_accesses=tuple(write_accesses),
         ))
 
-        if layout is not None and op.seq not in last_use:
-            allocator.release(op.seq)
 
     return traced, {
         "operation_count": len(ops),
         "dependency_edges": sum(len(op.deps) for op in ops),
         "explicit_read_operations": sum(bool(op.rac_read_accesses) for op in traced),
         "explicit_write_operations": sum(bool(op.rac_write_accesses) for op in traced),
+        "dead_result_sinks": sum(
+            _result_layout(op) is not None and op.seq not in last_use for op in ops
+        ),
         "peak_live_register_entries": allocator.peak,
         "logical_groups_used": {name: sorted(groups) for name, groups in allocator.group_seen.items()},
         "allocator": "deterministic linear-scan, live-range preserving; not compiler allocator",
