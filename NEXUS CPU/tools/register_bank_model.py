@@ -31,6 +31,49 @@ class RegisterFile:
         if not isinstance(index, int) or not 0 <= index < count:
             raise RegisterAccessError(f"{bank} index out of range: {index}")
 
+    @staticmethod
+    def logical_group(index):
+        """Return the fixed 16+16 logical access group for a register index."""
+        if not isinstance(index, int) or not 0 <= index < 32:
+            raise RegisterAccessError(f"register index out of range: {index}")
+        return index // 16
+
+    def access_cycle_grouped(self, reads, writes, *, forwarding=False):
+        """Execute one cycle with independent G0/G1 read and write paths.
+
+        The logical contract is one read and one write per group in this
+        directed baseline. This is not a physical SRAM port-count decision.
+        """
+        read_counts, write_counts = {}, {}
+        destinations = set()
+        for bank, index in reads:
+            self._check(bank, index)
+            key = (bank, self.logical_group(index))
+            read_counts[key] = read_counts.get(key, 0) + 1
+        for bank, index, _value in writes:
+            self._check(bank, index)
+            key = (bank, self.logical_group(index))
+            write_counts[key] = write_counts.get(key, 0) + 1
+            dest = (bank, index)
+            if dest in destinations:
+                raise RegisterAccessError(f"same-destination multiwrite: {bank}{index}")
+            destinations.add(dest)
+        for key, count in read_counts.items():
+            if count > 1:
+                raise RegisterAccessError(f"{key[0]} G{key[1]} read-path conflict: {count}")
+        for key, count in write_counts.items():
+            if count > 1:
+                raise RegisterAccessError(f"{key[0]} G{key[1]} write-path conflict: {count}")
+        pending = {(bank, index): value for bank, index, value in writes}
+        results = [
+            pending[(bank, index)] if forwarding and (bank, index) in pending
+            else self.read(bank, index)
+            for bank, index in reads
+        ]
+        for bank, index, value in writes:
+            self.write(bank, index, value)
+        return results
+
     def read(self, bank, index):
         self._check(bank, index)
         return self.values[bank][index]
