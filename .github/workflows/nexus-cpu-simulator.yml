@@ -771,4 +771,5 @@ jobs:
             /tmp/nexus-app-ram-contention.json
             /tmp/nexus-app-ram-multicore-fairness.json
             /tmp/nexus-register-subbank-topology.json
+            /tmp/nexus-register-workload-trace-t025.json
           if-no-files-found: ignore
