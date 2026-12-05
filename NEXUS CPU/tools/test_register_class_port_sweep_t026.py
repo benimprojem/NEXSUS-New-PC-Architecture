@@ -7,28 +7,53 @@ from register_class_port_sweep_t026 import (
 
 
 class RegisterClassPortSweepT026(unittest.TestCase):
-    def test_candidates_vary_one_register_class_at_a_time(self):
+    def test_da_tracks_highest_read_and_write_port_configuration(self):
         configs = candidate_profiles()
-        self.assertEqual(len(configs), 13)
+        self.assertEqual(len(configs), 11)
+        for config in configs:
+            ports = config["ports"]
+            max_reads = max(value[0] for value in ports.values())
+            max_writes = max(value[1] for value in ports.values())
+            self.assertEqual(ports["DA"], (max_reads, max_writes))
+            self.assertTrue(config.get("da_tracks_maximum", config["varied_class"] is None))
         self.assertEqual(configs[0]["name"], "uniform_reference_2R2W")
-        for config in configs[1:]:
-            self.assertIn(config["varied_class"], CLASSES)
-            for name in CLASSES:
-                expected = (2, 2) if name != config["varied_class"] else config["ports"][name]
-                self.assertEqual(config["ports"][name], expected)
-            self.assertNotEqual(config["ports"][config["varied_class"]], (2, 2))
+        self.assertEqual(configs[-1]["name"], "DA_4R2W_headroom")
+
+    def test_only_ra_fa_ma_are_independently_varied_and_da_is_propagated(self):
+        configs = candidate_profiles()
+        for config in configs[1:-1]:
+            varied = config["varied_class"]
+            self.assertIn(varied, ("RA", "FA", "MA"))
+            for name in ("RA", "FA", "MA"):
+                if name != varied:
+                    self.assertEqual(config["ports"][name], (2, 2))
+            requested = config["ports"][varied]
+            self.assertIn(requested, ((1, 1), (2, 1), (4, 2)))
+            self.assertEqual(
+                config["ports"]["DA"],
+                (max(2, requested[0]), max(2, requested[1])),
+            )
 
     def test_sweep_preserves_global_contract_and_full_work(self):
         data = run_sweep(scale=1)
-        self.assertEqual(data["configuration_count"], 13)
+        self.assertEqual(data["configuration_count"], 11)
         self.assertEqual(data["workload_count"], 13)
-        self.assertEqual(data["result_count"], 169)
+        self.assertEqual(data["result_count"], 143)
         self.assertEqual(data["fixed_bank_count_per_class"], BANKS_PER_CLASS)
         self.assertEqual(data["logical_rac_budget_per_core"], {
             "reads": 80, "writes": 64, "slot_bits": 64
         })
+        self.assertTrue(data["da_is_first_stage_data_staging"])
         for row in data["results"]:
             self.assertEqual(row["bank_count_per_class"], 8)
+            ports = row["ports_per_bank"]
+            self.assertEqual(
+                ports["DA"],
+                {
+                    "read": max(v["read"] for v in ports.values()),
+                    "write": max(v["write"] for v in ports.values()),
+                },
+            )
             self.assertIn(row["status"], ("completed", "infeasible"))
             if row["status"] == "completed":
                 self.assertTrue(row["completed"])
