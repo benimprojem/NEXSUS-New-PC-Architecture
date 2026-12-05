@@ -750,16 +750,20 @@ jobs:
           python - <<'PY'
           import json
           data = json.load(open("/tmp/nexus-register-class-ports-t026.json", encoding="utf-8"))
-          assert data["configuration_count"] == 13
+          assert data["configuration_count"] == 11
           assert data["workload_count"] == 13
-          assert data["result_count"] == 169
+          assert data["result_count"] == 143
+          for config in data["configurations"]:
+              ports = config["ports"]
+              assert ports["DA"][0] == max(value[0] for value in ports.values())
+              assert ports["DA"][1] == max(value[1] for value in ports.values())
           assert data["architecture_defaults_selected"] is False
           assert data["fixed_bank_count_per_class"] == 8
           assert all(row["status"] in {"completed", "infeasible"} for row in data["results"])
           for row in data["results"]:
               if row["status"] == "completed":
                   assert row["completed"] and row["retired_ops"] == row["logical_ops"]
-          print("PASS: 169 class-specific RAC port cases; 8 banks/class and 80R/64W held fixed.")
+          print("PASS: 143 DA-constrained class-specific RAC port cases; 8 banks/class and 80R/64W held fixed.")
           PY
       - name: Upload comparison and CS sweep results
         if: always()
