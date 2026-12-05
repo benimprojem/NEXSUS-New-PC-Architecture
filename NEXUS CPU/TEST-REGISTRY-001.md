@@ -57,7 +57,7 @@ These tests are designed from the architecture contract upward. Implement them i
 | NEX-T020 | Concurrent CPU-native and System Fabric RAM service | CPU direct App/Data RAM access progresses concurrently with GPU/other node requests routed by Fabric to RAM controllers; CPU is not a payload relay; independent App/Data progress, descriptor bounds and local backpressure are explicit; bank-group layout is not prescribed | VALID — CI #563, model/service-contract scope |
 | NEX-T021 | System Fabric minimum bandwidth and multi-node distribution | At least 128 B/cycle read and 128 B/cycle write simultaneously; multiple destination nodes receive concurrent read traffic; independent read/write service, fairness, no CPU-native bandwidth deduction and no starvation | VALID — CI #563, model/service-contract scope |
 | NEX-T022 | Register-port contention must affect effective throughput | A controlled dependency-light workload demonstrates that increasing same-bank read/write port conflicts changes issue/retirement cycles or throughput; report cycles, IPC, blocked-op counters and operation-count invariants; do not select physical topology until this model-validity gate passes | VALID — CI #567 |
-| NEX-T023 | OS/WS cycle timing, transfer arbitration and protection-domain reinitialization | Verify selected 16×512 B per-array 1R+1W model, 1-cycle access baseline, 80R/64W RAC atomic admission, XFER/WLOAD/WSTORE bank interactions, 64-cycle WS clear, epoch revocation and stale-request rejection | PLANNED |
+| NEX-T023 | OS/WS cycle timing, transfer arbitration and protection-domain reinitialization | Verify selected 16×512 B per-array 1R+1W model, 1-cycle access baseline, 80R/64W RAC atomic admission, XFER/WLOAD/WSTORE bank interactions, 64-cycle WS clear, epoch revocation and stale-request rejection | IMPLEMENTED — CI pending |
 
 
 ### 3.1 NEX-T001 implementation record
@@ -435,4 +435,6 @@ No new cross-architecture performance ranking is accepted until:
 - Specification: `NEXUS CPU/NEXSUS-CPU-WORKSPACE-TIMING-001.md`.
 - Selected cycle-model baseline: OS and WS are separate 8 KiB arrays, each 16 banks × 512 B, 1R+1W per bank; 1-cycle bank access latency; 80R/64W logical RAC; 64-cycle full WS clear using all bank write ports.
 - XFER uses separate transfer-engine logical accounting but shares the selected workspace's physical read ports with WLOAD; overlapping WSTORE is blocked by the source-range reservation.
-- Status: **PLANNED** — no T023 implementation/CI validation yet. The 1-cycle access and 64-cycle clear values are model assumptions, not measured SRAM timing.
+- Implementation: `NEXUS CPU/tools/workspace_timing_model.py` and `test_workspace_timing_t023.py`; CI workflow includes compile and regression execution.
+- Current validation: [CI run #47474698496 / workflow run #572](https://github.com/benimprojem/NEXSUS-New-PC-Architecture/actions/runs/47474698496), commit `0191738d6115b6dc8f9ca07e9d9860aae3a69b14`; compile passed, numbered/regression/full workflow still running.
+- Status: **IMPLEMENTED — CI pending**. The 1-cycle access and 64-cycle clear values are model assumptions, not measured SRAM timing.
