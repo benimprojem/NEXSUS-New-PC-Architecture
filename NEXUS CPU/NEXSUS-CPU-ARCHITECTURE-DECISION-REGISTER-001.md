@@ -100,7 +100,7 @@ Initial worst-case logical operand demand, before broadcast/replication:
 - Each physical sub-bank holds four entries from its logical group. The baseline deterministic mapping is `physical_subbank = group × 4 + (index_within_group mod 4)`.
 - This is a **BASELINE**, not a claim that 1R/1W per sub-bank satisfies all peak execution demand. Physical read/write ports, read replication, operand collection/broadcast, writeback arbitration and same-sub-bank conflict handling remain measurable implementation parameters.
 - The global 80R/64W RAC budget remains unchanged and dynamically shared. It is not partitioned into per-bank quotas.
-- Compare 2/4/8/16 physical sub-banks per logical group under the same workload traces. Reopen the 8-per-class baseline only if trace replay demonstrates a material, repeatable improvement in throughput or contention.
+- Compare 2/4/8/16 physical sub-banks per register class (1/2/4/8 per logical group) under the same workload traces. Reopen the 8-per-class baseline only if trace replay demonstrates a material, repeatable improvement in throughput or contention.
 
 **Physical organization:** RA, FA, DA and MA remain domain-separated physical register banks. One shared dynamic logical RAC allocator arbitrates their aggregate demand; it does not imply a single monolithic 80R/64W SRAM. Banking, replication, operand collectors/broadcast where proven, bypass and distributed writeback are implementation mechanisms. Multiple independent banks may accept writes in parallel in one cycle, while physical bank conflicts and writeback arbitration are checked separately. Conflicting writes to the same architectural destination are not permitted.
 
