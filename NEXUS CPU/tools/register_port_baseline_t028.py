@@ -95,7 +95,7 @@ def main() -> None:
     data = run_validation(args.scale)
     payload = json.dumps(data, indent=2, sort_keys=True)
     if args.json:
-        args.json.write_text(payload + "\\n", encoding="utf-8")
+        args.json.write_text(payload + "\n", encoding="utf-8")
     print(payload)
 
 
