@@ -25,6 +25,8 @@ WORKLOAD_NAMES = (
     "scalar_control", "pointer_graph", "numeric_tile", "streaming",
     "parallel_tasks", "integer_throughput", "fp_throughput",
     "fma_dependency_chain", "vector_throughput",
+    "me512_matrix", "me512_independent_throughput",
+    "me512_dependency_chain", "vec_me512_memory_overlap",
 )
 BANK_COUNTS = (2, 4, 8, 16)
 PORT_CONFIGS = ((1, 1), (2, 1), (2, 2), (4, 2))
