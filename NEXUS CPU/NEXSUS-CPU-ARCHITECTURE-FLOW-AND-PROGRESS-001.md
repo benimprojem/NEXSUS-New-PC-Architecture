@@ -74,7 +74,7 @@ Minimum Fabric service: **128 B/cycle read + 128 B/cycle write concurrently**, i
 | Fabric clock | 2× CPU | Clock ratio fixed; lane/protocol open |
 | Fabric service | 128 B/cycle read + write simultaneously | T020/T021 VALID on CI #563 (model/service-contract scope) |
 | CodeFlow | C0 64 KiB; CS 8×2 KiB; EB 2×2 KiB | T003/T013 valid |
-| Cache | 8×L1 / 4×L2 / 2×L3 / 1×L4 | T005 valid; ports/latency/coherence open |
+| Cache | 8×L1 / 4×L2 / 2×L3 / 1×L4 | T005 valid; behavior contract draft added; line/assoc/write/coherence/ports remain open |
 | Execution | ALU8, Logic8, Compare8, FP64×6, FMA×4, VEC×2, ME512×1 | T006 valid |
 | Register | RA/FA/DA 32×64-bit; MA 32×256-bit; RAC 80R/64W | T007/T015–T019 valid; physical sub-bank default unselected |
 
@@ -95,7 +95,7 @@ Every task follows: **specification → implementation → independent test → 
 1. CI and architecture records: CI #563 passed (commit 6cbf0ff); T020/T021 service-contract tests VALID at model scope.
 2. RAM capacity: 8×64-bit bank group = 64 B/cycle capacity unit. Per-core native paths require 8 group-equivalents per RAM system for the 8-core aggregate (512 B/cycle); Fabric adds 128 B/cycle read + 128 B/cycle write concurrently. Port-dependent sizing arithmetic is recorded in MEMORY-BANK-TOPOLOGY-001; physical port mode, placement and per-destination service curves remain OPEN.
 3. Physical register topology: T019 artifact from CI #563 inspected (32 cases, 24 rounds, 168 ops/case); all completed cases report 142 cycles / IPC 1.183. No default selected. T022 CI #47473985189 regression tests passed; full workflow still in progress, so the model-validity gate is not yet closed.
-4. Cache/workspace timing and ports: complete service, latency, port and workspace contracts.
+4. Cache/workspace timing and ports: `NEXSUS-CPU-CACHE-BEHAVIOR-001.md` now separates fixed topology from model-only line/latency/LRU/port assumptions; decide and test line/associativity, write policy, coherence/visibility, ports/MSHRs. Workspace bank/transfer timing remains open.
 5. System Fabric service contract: T020/T021 VALID in CI #563; physical RAM-controller implementation, visibility/coherence and end-to-end node integration remain open.
 6. Full architecture benchmark: only after 1–5; regenerate comparison report from one validated revision.
 
