@@ -322,7 +322,8 @@ Completed items are not reopened unless a new test or explicit design change req
 - [x] RAM may service CPU-native and Fabric-originated traffic concurrently, with local bank/port conflicts and fair arbitration only where resources are actually shared.
 - [x] Establish minimum Fabric service of 128 B/cycle read + 128 B/cycle write concurrently, with multi-node distribution and fairness tests (NEX-T021, CI #563; model/service-contract scope).
 - [x] Validate concurrent CPU-native App/Data RAM access and Fabric-originated RAM service without CPU payload relay (NEX-T020, CI #563; model/service-contract scope).
-- [ ] Integrate destination queues/QoS, shared-bank arbitration, physical controller service curves and aggregate-capacity validation.
+- [x] Define group-equivalent capacity arithmetic in `NEXSUS-CPU-MEMORY-BANK-TOPOLOGY-001.md`: each 8×64-bit group = 64 B/cycle; eight-core CPU-native path = 512 B/cycle per App/Data system; Fabric minimum is additional 128R+128W concurrently. Port-dependent sizing is explicitly conditional, not a fixed physical count.
+- [ ] Integrate destination queues/QoS, shared-bank arbitration, physical controller service curves and validate the actual simultaneous-load envelope.
 - [ ] Freeze task descriptor/header, address-domain permissions, cache visibility/order, result writeback and end-to-end completion protocol.
 
 ### 3. Register physical topology
