@@ -38,38 +38,50 @@ class FlexibleRACBudgetT029(unittest.TestCase):
 
     def test_no_fixed_per_class_quota_and_idle_capacity_is_borrowable(self):
         allocator = RACAllocator()
-        requests = [
-            RACRequest(
-                "hot-RA",
-                reads=accesses("RA", 0, 60),
-                writes=accesses("RA", 64, 50),
-                age=10,
-            ),
-            RACRequest(
-                "active-FA",
-                reads=accesses("FA", 0, 20),
-                writes=accesses("FA", 64, 14),
-                age=9,
-            ),
-        ]
-        result = allocator.allocate_cycle(requests)
-        self.assertEqual(set(result["accepted"]), {"hot-RA", "active-FA"})
+        hot_compute = RACRequest(
+            "hot-compute-domain",
+            reads=accesses("RA", 0, 30) + accesses("FA", 0, 30),
+            writes=accesses("RA", 0, 25) + accesses("FA", 0, 25),
+            age=10,
+        )
+        data_stage = RACRequest(
+            "data-stage-domain",
+            reads=accesses("DA", 0, 10) + accesses("MA", 0, 2, slots=4),
+            writes=accesses("DA", 0, 7) + accesses("MA", 8, 4, slots=4),
+            age=9,
+        )
+        result = allocator.allocate_cycle([hot_compute, data_stage])
+        self.assertEqual(set(result["accepted"]), {
+            "hot-compute-domain", "data-stage-domain"
+        })
         self.assertEqual(result["read_slots_granted"], 80)
         self.assertEqual(result["write_slots_granted"], 64)
-        self.assertGreater(
-            sum(1 for bank, _index, _slots in requests[0].reads if bank == "RA"),
-            0,
-        )
+        self.assertEqual(result["physical_reads"], {})
+        self.assertEqual(result["physical_writes"], {})
 
     def test_one_region_can_use_capacity_not_reserved_by_idle_regions(self):
         allocator = RACAllocator()
-        hot = RACRequest(
-            "hot-MA",
-            reads=accesses("MA", 0, 70),
-            writes=accesses("MA", 80, 60),
+        # 17 MA reads × 4 slots + 2 DA reads = 70R; 15 MA writes × 4 = 60W.
+        # Spread across the eight selected physical sub-banks so each stays
+        # within MA 4R/2W and DA 4R/2W per-sub-bank limits.
+        ma_reads = tuple(
+            (f"MA_B{i % 8}", i // 8, 4) for i in range(17)
         )
-        result = allocator.allocate_cycle([hot])
-        self.assertEqual(result["accepted"], ["hot-MA"])
+        ma_writes = tuple(
+            (f"MA_B{i % 8}", 8 + i // 8, 4) for i in range(15)
+        )
+        da_reads = (("DA_B0", 0, 1), ("DA_B1", 0, 1))
+        hot = RACRequest("hot-data-vector-domain",
+                         reads=ma_reads + da_reads, writes=ma_writes)
+        physical_reads = {f"MA_B{i}": 4 for i in range(8)}
+        physical_reads.update({"DA_B0": 4, "DA_B1": 4})
+        physical_writes = {f"MA_B{i}": 2 for i in range(8)}
+        result = allocator.allocate_cycle(
+            [hot],
+            physical_read_ports=physical_reads,
+            physical_write_ports=physical_writes,
+        )
+        self.assertEqual(result["accepted"], ["hot-data-vector-domain"])
         self.assertEqual(result["read_slots_granted"], 70)
         self.assertEqual(result["write_slots_granted"], 60)
 
