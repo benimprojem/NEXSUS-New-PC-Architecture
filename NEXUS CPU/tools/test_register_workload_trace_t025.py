@@ -54,8 +54,23 @@ class RegisterWorkloadTraceT025(unittest.TestCase):
                 for op in trace
                 for access in (op.rac_read_accesses or ()) + (op.rac_write_accesses or ())
             ), name)
-        self.assertTrue(any(op.rac_read_accesses for op in build_dependency_trace(
-            workloads["me512_dependency_chain"])[0]))
+        me512_trace, _ = build_dependency_trace(workloads["me512_dependency_chain"])
+        me512_ops = [op for op in me512_trace if op.kind.upper() == "ME512"]
+        self.assertTrue(me512_ops)
+        self.assertTrue(all(op.exec_width_bits == 512 for op in me512_ops))
+        # A 512-bit ME512 operand occupies an aligned pair of 256-bit MA
+        # entries, i.e. eight 64-bit logical RAC slots per source/result.
+        self.assertTrue(any(op.rac_writes == 8 for op in me512_ops))
+        self.assertTrue(any(op.rac_reads == 8 for op in me512_ops))
+        for op in me512_ops:
+            for accesses, slots in ((op.rac_read_accesses or (), op.rac_reads or 0),
+                                    (op.rac_write_accesses or (), op.rac_writes or 0)):
+                if accesses:
+                    self.assertEqual(len(accesses), 2)
+                    self.assertEqual([entry[1] for entry in accesses],
+                                     list(range(accesses[0][1], accesses[0][1] + 2)))
+                    self.assertEqual(sum(entry[2] for entry in accesses), slots)
+                    self.assertEqual({entry[2] for entry in accesses}, {4})
         self.assertEqual(class_groups["RA"], {0, 1})
         self.assertEqual(class_groups["FA"], {0, 1})
         self.assertEqual(class_groups["DA"], {0, 1})
