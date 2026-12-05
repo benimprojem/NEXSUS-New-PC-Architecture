@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""NEX-T026: isolate physical RAC port demand by register class.
+"""NEX-T026: measure class-specific RAC ports with DA as the mandatory floor.
 
-Hold the G0/G1-preserving 8-sub-bank mapping and all logical workload inputs
-constant. Vary one register class at a time around a 2R/2W reference so the
-marginal effect of RA, FA, DA and MA port provisioning is identifiable.
+DA receives first-stage data, so its read/write ports must each equal the
+maximum required by any register class. Vary RA, FA and MA independently;
+propagate each increase to DA. Include a DA-only 4R/2W case.
 """
 from __future__ import annotations
 
@@ -31,21 +31,39 @@ PORT_OPTIONS = ((1, 1), (2, 1), (2, 2), (4, 2))
 
 
 def candidate_profiles():
-    """Reference plus one-class-at-a-time port alternatives (13 unique rows)."""
-    configs = [{"name": "uniform_reference_2R2W",
-                "ports": {name: REFERENCE for name in CLASSES},
-                "varied_class": None}]
-    for register_class in CLASSES:
+    """Reference plus class variants; DA always tracks the per-direction maximum."""
+    configs = [{
+        "name": "uniform_reference_2R2W",
+        "ports": {name: REFERENCE for name in CLASSES},
+        "varied_class": None,
+    }]
+    for register_class in ("RA", "FA", "MA"):
         for read_ports, write_ports in PORT_OPTIONS:
             if (read_ports, write_ports) == REFERENCE:
                 continue
             ports = {name: REFERENCE for name in CLASSES}
             ports[register_class] = (read_ports, write_ports)
+            # DA is the first data-staging destination and cannot be weaker
+            # than the highest configured read or write capability elsewhere.
+            ports["DA"] = (
+                max(ports[name][0] for name in CLASSES),
+                max(ports[name][1] for name in CLASSES),
+            )
             configs.append({
-                "name": f"{register_class}_{read_ports}R{write_ports}W",
+                "name": f"{register_class}_{read_ports}R{write_ports}W_DA{ports['DA'][0]}R{ports['DA'][1]}W",
                 "ports": ports,
                 "varied_class": register_class,
+                "da_tracks_maximum": True,
             })
+    # Explicit DA headroom point: other classes stay at the reference.
+    da_ports = {name: REFERENCE for name in CLASSES}
+    da_ports["DA"] = (4, 2)
+    configs.append({
+        "name": "DA_4R2W_headroom",
+        "ports": da_ports,
+        "varied_class": "DA",
+        "da_tracks_maximum": True,
+    })
     return configs
 
 
@@ -109,7 +127,7 @@ def run_sweep(scale=1):
     return {
         "experiment": "NEX-T026 register-class-specific physical RAC port sensitivity",
         "model_only": True,
-        "architecture_defaults_selected": False,
+        "architecture_defaults_selected": False,\n        "da_port_constraint": "DA read ports and write ports each equal the maximum configured for RA/FA/DA/MA",\n        "da_is_first_stage_data_staging": True,
         "compiler_allocator_fidelity": False,
         "fixed_bank_count_per_class": BANKS_PER_CLASS,
         "logical_rac_budget_per_core": {"reads": 80, "writes": 64, "slot_bits": 64},
