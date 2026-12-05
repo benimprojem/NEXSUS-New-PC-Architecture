@@ -41,6 +41,8 @@ jobs:
           python -m py_compile "NEXUS CPU/tools/test_register_port_effective_throughput_t022.py"
           python -m py_compile "NEXUS CPU/tools/workspace_timing_model.py"
           python -m py_compile "NEXUS CPU/tools/test_workspace_timing_t023.py"
+          python -m py_compile "NEXUS CPU/tools/register_bank_model.py"
+          python -m py_compile "NEXUS CPU/tools/test_register_logical_groups_t024.py"
           python -m py_compile "NEXUS CPU/tools/l0i_px_pipeline_sim.py"
           python -m py_compile "NEXUS CPU/tools/test_l0i_px_pipeline_sim.py"
           python -m py_compile "NEXUS CPU/tools/run_cross_arch_codeflow_suite.py"
@@ -703,6 +705,9 @@ jobs:
                       values.append(row["total_cycles"])
                   print(f"{arch}: cycles 1/2/4/8 = {values}")
           PY
+      - name: Run NEX-T024 logical 16+16 register-group contract
+        run: |
+          (cd "NEXUS CPU/tools" && python test_register_logical_groups_t024.py)
       - name: Run register sub-bank topology sensitivity sweep
         run: |
           python "NEXUS CPU/tools/register_subbank_topology_sweep.py" --json > /tmp/nexus-register-subbank-topology.json
