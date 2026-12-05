@@ -474,3 +474,12 @@ No new cross-architecture performance ranking is accepted until:
 - Any 4R/2W increase in RA, FA or MA also raises DA to 4R/2W by the mandatory DA maximum rule. These configurations have identical results: numeric-tile 297→296 cycles and mixed VEC+ME512 memory-overlap 437→405 cycles; the latter removes 1195 physical read-port stalls. The DA-only 4R/2W headroom point produces the same results. Therefore the measured improvement is attributable to the propagated DA service increase, not proven independent benefits from 4R/2W in RA/FA/MA.
 - Most other workload cycle counts are unchanged. The dominant residual counter is destination-conflict stalls (110,566 aggregate in the reference); this is distinct from physical read/write port stalls and needs a separate writeback/destination arbitration study.
 - Status: **VALID** for the 11-configuration × 13-workload deterministic model sensitivity contract. No class-specific physical port default is selected. The trace allocator is not the production compiler allocator; results do not establish physical SRAM area, power, timing or silicon feasibility.
+
+
+### 3.20 NEX-T027 destination-conflict attribution and trace allocator audit (PLANNED)
+
+- Trigger: T026's uniform reference records 110,566 aggregate destination-conflict stalls across 13 dependency-bearing traces. These counts may be inflated by test allocator behavior and must not be treated as physical writeback demand yet.
+- Initial code-audit finding: register_workload_trace_sweep_t025.py releases a newly allocated result immediately when its operation has no later consumer. Independent throughput streams can consequently reuse the same architectural destination repeatedly while multiple operations remain eligible for same-cycle issue.
+- Required scope: (1) reproduce same-cycle duplicate destinations with a minimal directed trace; (2) define dead-result/sink semantics separately from committed register writes; (3) preserve dependency edges and overlapping live ranges; (4) assert same-cycle architectural destination uniqueness for committed writes; (5) compare corrected destination-conflict counts and cycles against T026's preserved artifact.
+- No physical writeback queue, port count or arbitration default may be selected until this attribution test passes.
+- Status: PLANNED — implementation and independent review not yet started.
