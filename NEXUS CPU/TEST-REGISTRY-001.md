@@ -58,7 +58,7 @@ These tests are designed from the architecture contract upward. Implement them i
 | NEX-T021 | System Fabric minimum bandwidth and multi-node distribution | At least 128 B/cycle read and 128 B/cycle write simultaneously; multiple destination nodes receive concurrent read traffic; independent read/write service, fairness, no CPU-native bandwidth deduction and no starvation | VALID — CI #563, model/service-contract scope |
 | NEX-T022 | Register-port contention must affect effective throughput | A controlled dependency-light workload demonstrates that increasing same-bank read/write port conflicts changes issue/retirement cycles or throughput; report cycles, IPC, blocked-op counters and operation-count invariants; do not select physical topology until this model-validity gate passes | VALID — CI #567 |
 | NEX-T023 | OS/WS cycle timing, transfer arbitration and protection-domain reinitialization | Verify selected 16×512 B per-array 1R+1W model, 1-cycle access baseline, 80R/64W RAC atomic admission, XFER/WLOAD/WSTORE bank interactions, 64-cycle WS clear, epoch revocation and stale-request rejection | VALID — full CI #578 |
-| NEX-T024 | 16+16 logical register-group semantics and workload-derived trace sensitivity | Verify independent G0=0–15/G1=16–31 read/write paths for RA/FA/DA/MA, cross-group simultaneous read/write, distinct dual-write, alias and wide-operand rules; then replay dependency-bearing workloads across physical candidates without changing the fixed logical split | SPEC UPDATED — implementation pending |
+| NEX-T024 | 16+16 logical register-group semantics and workload-derived trace sensitivity | Verify independent G0=0–15/G1=16–31 read/write paths for RA/FA/DA/MA, cross-group simultaneous read/write, distinct dual-write, alias and wide-operand rules; then replay dependency-bearing workloads across physical candidates without changing the fixed logical split | IMPLEMENTED — CI pending |
 
 
 ### 3.1 NEX-T001 implementation record
@@ -430,6 +430,13 @@ No new cross-architecture performance ranking is accepted until:
 - Artifact from the successful workflow: `nexus-cpu-comparison-results`, artifact ID `15913321496`. T022 is VALID for the deterministic simulator model only; it is not physical-silicon validation.
 - If this gate fails, fix the simulator accounting/scheduling model before rerunning or interpreting topology sweeps. Keep the architecture topology OPEN.
 
+
+### 3.17 NEX-T024 fixed 16+16 logical register-group contract (IMPLEMENTED — CI pending)
+
+- Each of RA, FA, DA and MA is split into G0=entries 0–15 and G1=entries 16–31.
+- Added grouped cycle-access semantics and directed tests for cross-group read/write in both directions, distinct dual-write, independent reads, same-destination rejection, and class-wide group mapping.
+- One read + one write per group is the directed logical baseline only; it is not a physical SRAM port count. Additional same-group demand remains governed by the shared 80R/64W RAC and physical implementation.
+- CI validation is pending. Workload-derived traces and physical sub-bank sensitivity remain subsequent T024 work.
 
 ### 3.16 NEX-T023 OS/WS cycle timing and protection epoch
 
