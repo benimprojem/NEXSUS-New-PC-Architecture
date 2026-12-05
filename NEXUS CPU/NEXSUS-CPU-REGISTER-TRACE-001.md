@@ -1,7 +1,7 @@
 # NEXSUS CPU — Register Access Trace Specification 001
 
 **Document ID:** NEXSUS-CPU-REGISTER-TRACE-001  
-**Status:** PLANNED — implementation and CI validation required  
+**Status:** ACTIVE — logical grouping validated; physical topology sensitivity under evaluation  
 **Purpose:** Validate the fixed 16+16 logical register-group access model and then test physical sub-bank candidates using dependency-bearing workload traces.
 
 ## 1. Fixed logical organization
@@ -42,7 +42,7 @@ Use `build_composite_workload(scale=1)` as the canonical deterministic source wi
 - pointer graph and memory-dependent operations;
 - dense numeric tile and streaming transform;
 - parallel task/context workloads;
-- VEC and ME512 operation streams where present.
+- VEC and ME512 matrix, independent-throughput, dependency-chain and mixed memory-overlap workloads.
 
 Assign virtual destination IDs from operation sequence IDs; dependencies become source IDs. Use a documented deterministic allocation policy with live-range overlap preserved. For each operation, record architectural class, register index, logical group, read/write role, width in 64-bit RAC slots, and cycle/issue identity.
 
@@ -59,11 +59,21 @@ First validate logical semantics with directed tests:
 6. verify RA/FA/DA/MA isolation and RB/RC/RD aliasing.
 7. verify FP128 and MA/ME512 multi-entry footprints crossing or occupying group boundaries.
 
-Then replay the same workload-derived traces against physical candidates (2/4/8/16 sub-banks per register class, equivalent to 1/2/4/8 per logical group; 8 per class / 4 per group is the selected baseline) and documented per-bank port candidates while holding issue width, execution latency, RAC 80R/64W, core count and logical work fixed. Report completed operations, cycles/IPC, per-class/per-group/per-bank stalls, destination conflicts, infeasible footprints, trace coverage and allocation assumptions.
+Then replay the same workload-derived traces against physical candidates (2/4/8/16 sub-banks per register class, equivalent to 1/2/4/8 per logical group; 8 per class / 4 per group is the selected baseline) and documented per-bank port candidates while holding issue width, execution latency, RAC 80R/64W, core count and logical work fixed. The current CI extension includes 13 workload families × 4 bank counts × 4 port configurations = 208 candidates. Report completed operations, cycles/IPC, per-class/per-group/per-bank stalls, destination conflicts, infeasible footprints, trace coverage and allocation assumptions.
 
 A physical candidate may be ranked only if dependency-bearing workload-derived traces produce measurable differences and all completed candidates retire the same logical work. Preserve G0/G1 separation in physical mapping: `bank = group * (bank_count_per_class / 2) + (index_within_group mod (bank_count_per_class / 2))`. A physical bank count is even; 8 per class means 4 sub-banks per logical group. If they tie, report no ranking and identify the remaining bottleneck. Never use physical sub-bank sweeps to reopen the fixed 16+16 logical partition.
 
-## 6. Non-goals and open items
+## 6. Preliminary model observations
+
+The first 9-workload artifact (CI #590; 144 candidates, before the explicit ME512 extension) showed:
+- 1R/1W caused measurable read-port stalls in scalar/control (129) and pointer-graph (12); 2R/1W removed those stalls and reduced the scalar case from 251 to 132 cycles and pointer graph from 8725 to 8713 cycles.
+- A 64-byte LOAD result occupies eight 64-bit DA entries in this trace model. Under the group-preserving mapping, 8 banks/class maps those eight entries to two writes per DA sub-bank; 1W candidates are infeasible for numeric-tile, streaming and parallel-task traces. 2W allows 8-bank candidates to complete.
+- 16 banks/class (eight/group) can spread the same DA write footprint across one write per bank, allowing 1W. For numeric_tile, 8-bank/2R2W completed in 297 cycles; 16-bank/1R1W completed in 298 cycles but incurred 63 read-port stalls. 16-bank/2R1W completed in 296 cycles.
+- Streaming and parallel-task cycle counts were equal across the feasible 8-bank/2W and 16-bank/1W+ candidates. This indicates the model's memory/issue bottlenecks dominate those cases once the DA write footprint is admissible.
+
+These are deterministic simulator observations, not silicon timing or a final port/macro selection. The 13-workload ME512-inclusive sweep must complete before the starting topology is finalized.
+
+## 7. Non-goals and open items
 
 - No change to 32 architectural entries per class.
 - No fixed physical SRAM macro count, placement, area, power or timing claim.
