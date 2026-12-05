@@ -58,6 +58,7 @@ These tests are designed from the architecture contract upward. Implement them i
 | NEX-T021 | System Fabric minimum bandwidth and multi-node distribution | At least 128 B/cycle read and 128 B/cycle write simultaneously; multiple destination nodes receive concurrent read traffic; independent read/write service, fairness, no CPU-native bandwidth deduction and no starvation | VALID — CI #563, model/service-contract scope |
 | NEX-T022 | Register-port contention must affect effective throughput | A controlled dependency-light workload demonstrates that increasing same-bank read/write port conflicts changes issue/retirement cycles or throughput; report cycles, IPC, blocked-op counters and operation-count invariants; do not select physical topology until this model-validity gate passes | VALID — CI #567 |
 | NEX-T023 | OS/WS cycle timing, transfer arbitration and protection-domain reinitialization | Verify selected 16×512 B per-array 1R+1W model, 1-cycle access baseline, 80R/64W RAC atomic admission, XFER/WLOAD/WSTORE bank interactions, 64-cycle WS clear, epoch revocation and stale-request rejection | IMPLEMENTED — CI pending |
+| NEX-T024 | Workload-derived register access trace topology sensitivity | Derive physical register identities from existing dependency-bearing workload streams, preserve operation/dependency counts and live ranges, then compare T018/T019 topology candidates without selecting a default | PLANNED — spec created |
 
 
 ### 3.1 NEX-T001 implementation record
