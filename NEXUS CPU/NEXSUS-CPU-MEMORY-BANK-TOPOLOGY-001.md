@@ -77,7 +77,18 @@ The descriptor format, address-domain rules, cache visibility/coherence, memory 
 
 This is a convenient physical candidate because the aggregate group width matches the 512-bit maximum CPU data operation and P0 fetch interface target. It also keeps the physical read slice aligned with the existing MOSRAM 64-bit sense-block study. The architecture is defined by the service capacity and concurrency delivered to CPU and Fabric clients—not by requiring a particular number or arrangement of groups.
 
-The eight-bank count is a **per-group candidate**, not a system-wide requirement and not a claim that the entire App RAM or Data RAM contains only eight physical banks. Multiple groups/controllers, replicated service slices, or another layout may be used to satisfy simultaneous CPU and Fabric demand.
+The eight-bank count is a **per-group capacity unit**, not a system-wide requirement and not a claim that the entire App RAM or Data RAM contains only eight physical banks. Multiple groups/controllers, replicated service slices, or another layout may be used to satisfy simultaneous CPU and Fabric demand.
+
+## 3.1 Required service-capacity envelope (group-equivalents)
+
+One complete 8×64-bit group transfers **64 B/cycle** when all eight banks each deliver one 64-bit slice per cycle. Treat this as a capacity unit; it does not fix physical group placement or require a monolithic group.
+
+- CPU-native App RAM: 64 B/cycle/core. For eight cores, the controller system must provide 512 B/cycle aggregate CPU-native service. This is eight 64-B/cycle group-equivalents, or an equivalent multiported/replicated implementation.
+- CPU-native Data RAM: independently 64 B/cycle/core and 512 B/cycle aggregate for eight cores. App RAM capacity cannot be borrowed to satisfy Data RAM, or vice versa.
+- System Fabric: aggregate minimum 128 B/cycle read **and** 128 B/cycle write concurrently across Fabric clients. This capacity is additional to, and must not be deducted from, the CPU-native guarantees. T020/T021 validate service behavior at model scope; physical controller sizing remains open.
+- Fabric capacity is aggregate across App RAM and Data RAM destinations. A controller receiving the entire Fabric demand must itself expose that demand; if traffic is distributed, each controller must meet the agreed per-destination service curve. Do not assume a split until the descriptor/workload contract defines it.
+
+**Port-dependent sizing, not a physical topology decision:** if a 64-B/cycle group-equivalent supports full-duplex 64-B read + 64-B write each cycle, two additional group-equivalents can provide the Fabric minimum. If a group has a shared single-direction 64-B/cycle port, the same 128R+128W envelope requires four additional directional group-equivalents (two read, two write) or a validated multiport alternative. These are capacity arithmetic only; the final bank-group count depends on port mode, sharing, queue/service curves, and the simultaneous CPU+Fabric load envelope.
 
 ## 4. Why eight banks rather than four or sixteen?
 
@@ -294,7 +305,7 @@ Actual sustained bandwidth will be lower where sense time, write time, bank conf
 | READ and WRITE contend in one bank | Turnaround and aging prevent starvation |
 | READ in one bank and WRITE in another | Independent banks may proceed concurrently |
 | App RAM fetch plus Data RAM load | Both independent paths make progress concurrently |
-| App RAM -> L0I single-lane fetch | Transfers one 64-bit instruction word per beat; no implicit 512-bit code refill |\n| Task-based L0I -> PX transfer | Selects requested 2 KiB logical pages from non-contiguous App RAM code regions |\n| PX -> SPM0 dual-bank refill | Fills inactive 2 KiB bank while active bank supplies instruction words |
+| App RAM → Code Cache (C0) refill | C0 receives code at its separately specified 16 B/cycle/core stage rate; no implicit 512-bit refill |\n| Code Cache (C0) → Code Slots (CS0–CS7) | CodeFlow Manager selects requested 2 KiB logical pages from approved App RAM code regions |\n| Code Stream Transfer (CST): CS → Execution Buffer (EB) | Fills inactive 2 KiB EB bank while active bank supplies instruction bytes |
 | MEMXFER crosses several banks | Bounded chunking and reservation semantics remain correct |
 | ECC/error or backpressure in one bank | Affected request is handled locally; independent banks continue where possible |
 
