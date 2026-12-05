@@ -772,8 +772,12 @@ jobs:
       - name: Run NEX-T028 selected register-port baseline validation
         run: |
           python -m py_compile "NEXUS CPU/tools/register_port_baseline_t028.py" "NEXUS CPU/tools/test_register_port_baseline_t028.py"
+          python -m py_compile "NEXUS CPU/tools/test_rac_flexible_budget_t029.py"
           (cd "NEXUS CPU/tools" && python test_register_port_baseline_t028.py)
           python "NEXUS CPU/tools/register_port_baseline_t028.py" --json /tmp/nexus-register-port-baseline-t028.json
+      - name: Run NEX-T029 flexible demand-shaped RAC budget contract
+        run: |
+          (cd "NEXUS CPU/tools" && python test_rac_flexible_budget_t029.py)
       - name: Upload comparison and CS sweep results
         if: always()
         uses: actions/upload-artifact@v4
