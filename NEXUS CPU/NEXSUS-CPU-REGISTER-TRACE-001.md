@@ -82,7 +82,7 @@ CI #593 extended the same sweep to 13 workload families and 208 candidates. The 
 
 The explicit 512-bit footprint guard passed in CI #594: each ME512 source/result is verified as two adjacent MA entries, each contributing four 64-bit slots, for eight RAC slots total. These are deterministic simulator observations, not silicon timing or a final port/macro selection.
 
-## 7. Class-specific physical port sensitivity (NEX-T026 — validation pending)
+## 7. Class-specific physical port sensitivity (NEX-T026 — VALID, CI #47489260732)
 
 The uniform 2R/2W baseline is not assumed to be optimal for every architectural register class. NEX-T026 holds the 8-sub-bank-per-class mapping, G0/G1-preserving physical mapping, 80R/64W logical RAC budget, issue width, dependency traces and logical operations constant. It varies only one class at a time around the uniform 2R/2W reference:
 
@@ -93,7 +93,11 @@ The uniform 2R/2W baseline is not assumed to be optimal for every architectural 
 
 Candidates vary RA, FA and MA across 1R/1W, 2R/1W and 4R/2W around the 2R/2W reference. DA is a mandatory floor: its read-port count and write-port count each equal the maximum configured for any class. Therefore any RA/FA/MA increase propagates to DA; DA is never tested below the strongest other class. A DA-only 4R/2W headroom point is also included. The resulting 11 unique port configurations are replayed across all 13 T025 workload families (143 cases). This respects the data-staging path while still exposing the cost/performance trade-off of class-specific RA/FA/MA provisioning.
 
-The output reports completion/infeasibility, cycles/IPC, physical read/write stalls and destination conflicts. Compare each workload-specific delta against the uniform reference, accounting for the mandatory DA capacity propagation. Do not interpret propagated DA ports as an independently isolated class change, and do not infer silicon macro area, power or timing from these model results. The experiment is model-only and selects no physical default until CI and the resulting artifact are reviewed.
+The validated artifact contains 143/143 completed rows, all retiring their full logical operation count. Against the uniform 2R/2W reference, RA 1R/1W increases scalar_control from 132 to 251 cycles with 129 read-port stalls; FA 1R/1W changes numeric_tile from 297 to 298 cycles and adds 51 read stalls. 2R/1W candidates show no cycle changes and the sweep records no physical write-port stalls.
+
+Any 4R/2W increase in RA, FA or MA propagates to DA, so those candidates all produce the same result as the DA-only 4R/2W headroom point. The mixed VEC+ME512 trace improves from 437 to 405 cycles and removes 1195 read-port stalls; numeric_tile improves from 297 to 296 cycles. This is evidence for stronger DA read service in this trace model, not independent evidence that RA/FA/MA need 4R/2W. The reference still records 110,566 aggregate destination-conflict stalls across all 13 traces; destination/writeback arbitration is a separate open bottleneck.
+
+CI #47489260732 (commit `ebf200972a4a7ba07204c5b939828039f12d1299`) passed the complete workflow (44/44 steps). Artifact `nexus-cpu-comparison-results` ID `15919118923` contains `nexus-register-class-ports-t026.json`. Status is VALID for deterministic model coverage and sensitivity only. No physical default is selected; no silicon macro area, power, timing or production compiler fidelity is claimed.
 
 ## 8. Non-goals and open items
 
