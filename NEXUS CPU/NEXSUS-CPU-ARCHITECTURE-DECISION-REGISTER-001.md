@@ -363,7 +363,7 @@ Completed items are not reopened unless a new test or explicit design change req
 - [x] Added `NEXSUS-CPU-CACHE-BEHAVIOR-001.md` to separate fixed topology from simulator-only values and enumerate required policy/visibility tests.
 - [ ] Decide line size, associativity, replacement, write policy, coherence/visibility, per-level ports/bandwidth, MSHR/refill depth and physical timing; current 64-B/LRU/latency values remain simulator assumptions.
 - [x] Select the workspace cycle-model baseline in `NEXSUS-CPU-WORKSPACE-TIMING-001.md`: separate 16×512 B OS/WS arrays, 1R+1W per bank, 1-cycle access, 80R/64W RAC, 64-cycle WS clear; explicit XFER/WLOAD/WSTORE interaction and epoch revoke/drain/clear/publish sequence.
-- [ ] Implement and validate NEX-T023; SRAM macro latency, clear timing/power and transfer throughput remain model/physical validation items.
+- [x] Implement and validate NEX-T023; CI #578 is VALID for the cycle-model/protection-epoch contract. SRAM macro latency, clear timing/power and physical transfer throughput remain OPEN.
 - [x] Resolve canonical symbol in the current workspace and memory-path naming references: OS Space = OS, Work Space = WS.
 - [ ] Audit older context/interface documents and update active prose; retain legacy labels only in clearly marked historical migration notes.
 
@@ -417,3 +417,11 @@ When a decision changes, append the date, old value, new value, reason, approvin
 - Decision: retain 8 sub-banks/class and 2R/2W as comparison reference only. **No physical register-port defaults are frozen by T026.** Continue with destination-conflict/writeback arbitration and a decoupled DA/class-specific study.
 - Scope: deterministic model validation only; no silicon timing, area, power or production allocator fidelity claim.
 - Affected files: TEST-REGISTRY-001.md, NEXSUS-CPU-REGISTER-TRACE-001.md, this decision register, and NEXSUS-CPU-REGISTER-CLASS-PORT-FINDINGS-T026.md.
+
+
+### 2026-12-05 — NEX-T027 next-task gate: destination-conflict attribution
+
+- T026 reports 110,566 aggregate destination-conflict stalls in the uniform reference across 13 traces. These counters are not yet accepted as physical writeback demand.
+- Code audit found that the T025 deterministic linear-scan allocator releases a result immediately when it has no later consumer. Independent throughput traces can therefore reuse the same architectural destination for many consecutive dead results, even while the scheduler may attempt to issue them together.
+- Required next step: instrument and test allocator/writeback overlap semantics, separate dead-result sink behavior from architecturally committed destinations, and quantify same-cycle destination aliasing before changing writeback hardware assumptions.
+- No architecture port decision is changed by this audit. T026 remains VALID within its declared model-only scope; destination-conflict interpretation is OPEN pending T027.
