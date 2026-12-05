@@ -63,7 +63,7 @@ Then replay the same workload-derived traces against physical candidates (2/4/8/
 
 A physical candidate may be ranked only if dependency-bearing workload-derived traces produce measurable differences and all completed candidates retire the same logical work. Preserve G0/G1 separation in physical mapping: `bank = group * (bank_count_per_class / 2) + (index_within_group mod (bank_count_per_class / 2))`. A physical bank count is even; 8 per class means 4 sub-banks per logical group. If they tie, report no ranking and identify the remaining bottleneck. Never use physical sub-bank sweeps to reopen the fixed 16+16 logical partition.
 
-## 6. Preliminary model observations
+## 6. Validated model observations (CI #590 and #593)
 
 The first 9-workload artifact (CI #590; 144 candidates, before the explicit ME512 extension) showed:
 - 1R/1W caused measurable read-port stalls in scalar/control (129) and pointer-graph (12); 2R/1W removed those stalls and reduced the scalar case from 251 to 132 cycles and pointer graph from 8725 to 8713 cycles.
@@ -71,7 +71,16 @@ The first 9-workload artifact (CI #590; 144 candidates, before the explicit ME51
 - 16 banks/class (eight/group) can spread the same DA write footprint across one write per bank, allowing 1W. For numeric_tile, 8-bank/2R2W completed in 297 cycles; 16-bank/1R1W completed in 298 cycles but incurred 63 read-port stalls. 16-bank/2R1W completed in 296 cycles.
 - Streaming and parallel-task cycle counts were equal across the feasible 8-bank/2W and 16-bank/1W+ candidates. This indicates the model's memory/issue bottlenecks dominate those cases once the DA write footprint is admissible.
 
-These are deterministic simulator observations, not silicon timing or a final port/macro selection. The 13-workload ME512-inclusive sweep must complete before the starting topology is finalized.
+CI #593 extended the same sweep to 13 workload families and 208 candidates. The ME512-inclusive findings are:
+- `me512_matrix`: 8 banks/class + 2R/2W completes in 517 cycles; 8-bank candidates with 1W are infeasible due to DA load write concentration. 16 banks/class + 1R/1W is feasible at the same cycle count.
+- `me512_independent_throughput`: 132 cycles for all feasible candidates; 2 banks/class requires 2W because two MA writes target one physical sub-bank.
+- `me512_dependency_chain`: 513 cycles for all feasible candidates; the dependent chain is latency-bound in this model, not bank-count-bound.
+- `vec_me512_memory_overlap`: 8 banks/class + 2R/2W completes in 437 cycles and incurs 1195 read-port stalls. 8 banks + 4R/2W and 16 banks + 2R/1W both complete in 405 cycles with zero read-port stalls. This is the clearest evidence that 2R per bank is not enough for the heaviest mixed workload under the current 8-bank mapping.
+- The separate 32-case sub-bank topology sweep has a 142-cycle completion floor for all completed candidates. Its cycle values cannot rank topologies. Use feasibility, issue peak and conflict counters instead. Under distributed access, 8-bank 2R/2W records 9 read stalls, 0 write stalls and 1 destination conflict; 8-bank 4R/2W removes read stalls. Concentrated patterns still show destination-conflict pressure, so increasing bank count alone cannot replace destination/writeback arbitration.
+
+**Current topology conclusion:** retain 8 physical sub-banks per class / 4 per logical group as the reference organization and 2R/2W per bank as the minimum viable mixed-workload baseline, not as a final physical port freeze. The heaviest mixed VEC+ME512 workload motivates a follow-up comparison of (A) 8 banks/class at 4R/2W and (B) 16 banks/class at 2R/1W. Compare port/macro cost, per-class demand, issue throughput and conflict counters before selecting. Do not claim that either model configuration is a physical implementation recommendation.
+
+These are deterministic simulator observations, not silicon timing or a final port/macro selection.
 
 ## 7. Non-goals and open items
 
