@@ -59,7 +59,11 @@ These tests are designed from the architecture contract upward. Implement them i
 | NEX-T022 | Register-port contention must affect effective throughput | A controlled dependency-light workload demonstrates that increasing same-bank read/write port conflicts changes issue/retirement cycles or throughput; report cycles, IPC, blocked-op counters and operation-count invariants; do not select physical topology until this model-validity gate passes | VALID — CI #567 |
 | NEX-T023 | OS/WS cycle timing, transfer arbitration and protection-domain reinitialization | Verify selected 16×512 B per-array 1R+1W model, 1-cycle access baseline, 80R/64W RAC atomic admission, XFER/WLOAD/WSTORE bank interactions, 64-cycle WS clear, epoch revocation and stale-request rejection | VALID — full CI #578 |
 | NEX-T024 | 16+16 logical register-group semantics | Verify independent G0=0–15/G1=16–31 read/write paths for RA/FA/DA/MA, cross-group simultaneous read/write, distinct dual-write, alias and wide-operand rules | VALID — CI #583 |
-| NEX-T025 | Dependency-bearing register workload trace and physical sub-bank sensitivity | Build register identities from canonical dependency-bearing CPU workloads with live-range overlap preserved; preserve G0/G1 in physical mapping; compare 2/4/8/16 sub-banks per class and per-bank port candidates at fixed 80R/64W; preserve logical operation counts | IMPLEMENTED — CI pending |
+| NEX-T025 | Dependency-bearing register workload trace and physical sub-bank sensitivity | Build register identities from canonical dependency-bearing CPU workloads with live-range overlap preserved; preserve G0/G1 in physical mapping; compare 2/4/8/16 sub-banks per class and per-bank port candidates at fixed 80R/64W; preserve logical operation counts | VALID — CI #594 |
+| NEX-T026 | Register-class-specific physical RAC port sensitivity | 11 DA-constrained class-port configurations × 13 dependency-bearing workloads = 143 cases | VALID — CI #47489260732 |
+| NEX-T027 | Destination-alias attribution | Diagnose dead-result destination reuse; full sink semantics and corrected replay remain OPEN | IMPLEMENTED — initial diagnostic CI #47491300226; full audit OPEN |
+| NEX-T028 | Selected non-uniform physical register-port baseline | Validate RA/FA=2R/2W and DA/MA=4R/2W across all 13 workloads | VALID — CI #47492863561 |
+| NEX-T029 | Demand-shaped shared RAC allocation | Prove 4R/4W, 2R/8W, no fixed quotas, borrowable idle capacity, 80R/64W aggregate ceilings and physical sub-bank limits | IMPLEMENTED — CI pending |
 
 
 ### 3.1 NEX-T001 implementation record
@@ -486,7 +490,7 @@ No new cross-architecture performance ranking is accepted until:
 - Status: IMPLEMENTED — initial diagnostic gate passed; full audit remains OPEN.
 
 
-### 3.21 NEX-T028 selected non-uniform register-port baseline (IMPLEMENTED — CI pending)
+### 3.21 NEX-T028 selected non-uniform register-port baseline (VALID — CI #47492863561)
 
 - Approved per-physical-sub-bank map: RA=2R/2W, FA=2R/2W, DA=4R/2W, MA=4R/2W. Eight sub-banks per class, four per logical group, G0/G1-preserving mapping.
 - DA read capacity equals the maximum class read capacity (4R); write capacity remains 2W. Global logical RAC remains 80R/64W.
@@ -494,4 +498,14 @@ No new cross-architecture performance ranking is accepted until:
 - Implementation: `register_port_baseline_t028.py`; test: `test_register_port_baseline_t028.py`; workflow artifact: `nexus-register-port-baseline-t028.json`.
 - T026 is preserved as the uniform-reference sensitivity study; it is not rewritten or invalidated.
 - Scope: architecture/model baseline validation only. No silicon macro timing, area, power or production allocator claim.
-- Status: IMPLEMENTED — waiting for full CI validation.
+- Validation: full workflow CI #47492863561 passed 46/46 steps (commit `c156c0e53247f83d9acb3c63faab238c7fa44a51`); artifact ID `15921637214` contains 13/13 completed and fully retired workloads. No physical read/write port stalls were recorded in this replay. Destination-conflict counters remain subject to T027 attribution.
+- Status: VALID for deterministic model coverage and selected-baseline contract only; no silicon validation.
+
+
+### 3.22 NEX-T029 demand-shaped shared RAC allocation (IMPLEMENTED — CI pending)
+
+- Clarifies the existing dynamic shared allocator contract: 80R/64W is an aggregate maximum envelope, not a fixed per-class or per-region quota. Ready instruction footprints compete for the shared pool; idle capacity is borrowable.
+- Directed patterns: 4R/4W and 2R/8W grants; a mixed workload fills exactly 80R/64W across active domains; a vector/data-heavy request consumes 70R/60W while spreading accesses across physical sub-banks within the selected per-bank limits; aggregate ceilings are asserted.
+- Physical limits remain separate: RA/FA=2R/2W and DA/MA=4R/2W per sub-bank. A logical grant cannot override a sub-bank conflict.
+- Test: NEXUS CPU/tools/test_rac_flexible_budget_t029.py; workflow runs it after T028.
+- Status: IMPLEMENTED — awaiting CI. No change to the selected port map or 80R/64W ceiling.
