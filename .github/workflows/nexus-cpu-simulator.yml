@@ -38,6 +38,7 @@ jobs:
           python -m py_compile "NEXUS CPU/tools/test_cpu_comparison_sim.py"
           python -m py_compile "NEXUS CPU/tools/register_subbank_topology_sweep.py"
           python -m py_compile "NEXUS CPU/tools/test_register_subbank_topology_sweep.py"
+          python -m py_compile "NEXUS CPU/tools/test_register_port_effective_throughput_t022.py"
           python -m py_compile "NEXUS CPU/tools/l0i_px_pipeline_sim.py"
           python -m py_compile "NEXUS CPU/tools/test_l0i_px_pipeline_sim.py"
           python -m py_compile "NEXUS CPU/tools/run_cross_arch_codeflow_suite.py"
@@ -102,6 +103,7 @@ jobs:
         run: |
           python test_cpu_comparison_sim.py
           python test_register_subbank_topology_sweep.py
+          python test_register_port_effective_throughput_t022.py
           python test_l0i_px_pipeline_sim.py
           python test_nexus_naming_standard.py
           python test_p0p1_command_buffer_sim.py
