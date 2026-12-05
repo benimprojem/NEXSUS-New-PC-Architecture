@@ -93,8 +93,8 @@ Every task follows: **specification → implementation → independent test → 
 
 ## 7. Ordered plan
 1. CI and architecture records: CI #563 passed (commit 6cbf0ff); T020/T021 service-contract tests VALID at model scope.
-2. RAM connection versus physical capacity: active; reconcile 64 B/cycle/core native paths with physical controller service.
-3. Physical register topology: T019 sweep completed; no default selected because all completed cases report identical total cycles. NEX-T022 will validate that physical-port stalls affect throughput before candidate ranking.
+2. RAM capacity: 8×64-bit bank group = 64 B/cycle capacity unit. Per-core native paths require 8 group-equivalents per RAM system for the 8-core aggregate (512 B/cycle); Fabric adds 128 B/cycle read + 128 B/cycle write concurrently. Port-dependent sizing arithmetic is recorded in MEMORY-BANK-TOPOLOGY-001; physical port mode, placement and per-destination service curves remain OPEN.
+3. Physical register topology: T019 artifact from CI #563 inspected (32 cases, 24 rounds, 168 ops/case); all completed cases report 142 cycles / IPC 1.183. No default selected. T022 CI #47473985189 regression tests passed; full workflow still in progress, so the model-validity gate is not yet closed.
 4. Cache/workspace timing and ports: complete service, latency, port and workspace contracts.
 5. System Fabric service contract: T020/T021 VALID in CI #563; physical RAM-controller implementation, visibility/coherence and end-to-end node integration remain open.
 6. Full architecture benchmark: only after 1–5; regenerate comparison report from one validated revision.
