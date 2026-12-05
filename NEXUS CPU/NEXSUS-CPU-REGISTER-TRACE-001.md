@@ -63,7 +63,7 @@ Then replay the same workload-derived traces against physical candidates (2/4/8/
 
 A physical candidate may be ranked only if dependency-bearing workload-derived traces produce measurable differences and all completed candidates retire the same logical work. Preserve G0/G1 separation in physical mapping: `bank = group * (bank_count_per_class / 2) + (index_within_group mod (bank_count_per_class / 2))`. A physical bank count is even; 8 per class means 4 sub-banks per logical group. If they tie, report no ranking and identify the remaining bottleneck. Never use physical sub-bank sweeps to reopen the fixed 16+16 logical partition.
 
-## 6. Validated model observations (CI #590 and #593)
+## 6. Validated model observations (CI #590, #593 and #594)
 
 The first 9-workload artifact (CI #590; 144 candidates, before the explicit ME512 extension) showed:
 - 1R/1W caused measurable read-port stalls in scalar/control (129) and pointer-graph (12); 2R/1W removed those stalls and reduced the scalar case from 251 to 132 cycles and pointer graph from 8725 to 8713 cycles.
@@ -80,9 +80,22 @@ CI #593 extended the same sweep to 13 workload families and 208 candidates. The 
 
 **Current topology conclusion:** retain 8 physical sub-banks per class / 4 per logical group as the reference organization and 2R/2W per bank as the minimum viable mixed-workload baseline, not as a final physical port freeze. The heaviest mixed VEC+ME512 workload motivates a follow-up comparison of (A) 8 banks/class at 4R/2W and (B) 16 banks/class at 2R/1W. Compare port/macro cost, per-class demand, issue throughput and conflict counters before selecting. Do not claim that either model configuration is a physical implementation recommendation.
 
-These are deterministic simulator observations, not silicon timing or a final port/macro selection.
+The explicit 512-bit footprint guard passed in CI #594: each ME512 source/result is verified as two adjacent MA entries, each contributing four 64-bit slots, for eight RAC slots total. These are deterministic simulator observations, not silicon timing or a final port/macro selection.
 
-## 7. Non-goals and open items
+## 7. Class-specific physical port sensitivity (NEX-T026 — validation pending)
+
+The uniform 2R/2W baseline is not assumed to be optimal for every architectural register class. NEX-T026 holds the 8-sub-bank-per-class mapping, G0/G1-preserving physical mapping, 80R/64W logical RAC budget, issue width, dependency traces and logical operations constant. It varies only one class at a time around the uniform 2R/2W reference:
+
+- RA: scalar integer/address/control pressure;
+- FA: FP/FMA source and result pressure;
+- DA: LOAD destination and STORE source pressure, including 64-byte transfer footprints;
+- MA: VEC/ME512 wide operand pressure, including aligned 512-bit pairs.
+
+Candidates are 1R/1W, 2R/1W, 2R/2W and 4R/2W for the varied class; the other three classes remain at 2R/2W. The 13 unique port configurations are replayed across all 13 T025 workload families (169 cases). This isolates each class's marginal port contribution without changing the global logical RAC budget or mixing bank-count effects into the same experiment.
+
+The output reports completion/infeasibility, cycles/IPC, physical read/write stalls and destination conflicts. Since only one class changes in each candidate, compare its workload-specific delta against the uniform reference; do not infer silicon macro area, power or timing from these model results. The experiment is model-only and selects no physical default until CI and the resulting artifact are reviewed.
+
+## 8. Non-goals and open items
 
 - No change to 32 architectural entries per class.
 - No fixed physical SRAM macro count, placement, area, power or timing claim.
