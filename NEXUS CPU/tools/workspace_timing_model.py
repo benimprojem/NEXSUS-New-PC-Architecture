@@ -23,6 +23,7 @@ class Transfer:
     start: int
     length: int
     cursor: int = 0
+    terminal: bool = False
 
 
 class WorkspaceTimingModel:
@@ -47,6 +48,7 @@ class WorkspaceTimingModel:
         self.ws_epoch = 1
         self.ws_clear_rows = 0
         self.ws_switch_pending = False
+        self.revoked_ws_epoch = None
 
     @staticmethod
     def _validate_workspace(workspace):
@@ -144,7 +146,8 @@ class WorkspaceTimingModel:
         width_bits = len(data) * 8
         _size, lanes = self._footprint(offset, width_bits)
         for transfer in self.transfers.values():
-            if transfer.workspace == workspace and offset < transfer.start + transfer.length and transfer.start < offset + len(data):
+            if (transfer.workspace == workspace and not transfer.terminal and
+                    offset < transfer.start + transfer.length and transfer.start < offset + len(data)):
                 return {"accepted": False, "reason": "overlaps active XFER source reservation"}
         if not self._rac_available(len(lanes)):
             return {"accepted": False, "reason": "RAC budget exhausted"}
@@ -174,8 +177,7 @@ class WorkspaceTimingModel:
         self._cycle_reset(cycle)
         transfer = self.transfers[token]
         if transfer.cursor >= transfer.length:
-            del self.transfers[token]
-            return {"complete": True, "bytes": 0}
+            return {"complete": True, "source_read_complete": True, "bytes": 0}
         # One 64-bit beat per bank per cycle: up to 128 B/cycle. The final
         # partial beat is counted by bytes; it still consumes its bank port.
         remaining = transfer.length - transfer.cursor
@@ -201,14 +203,32 @@ class WorkspaceTimingModel:
         self._commit_ports(transfer.workspace, lanes, "read", cycle)
         transfer.cursor += bytes_this_step
         complete = transfer.cursor >= transfer.length
-        if complete:
-            del self.transfers[token]
-        return {"complete": complete, "accepted": True,
-                "bytes": bytes_this_step, "ready_cycle": cycle + ACCESS_LATENCY}
+        return {"complete": complete, "source_read_complete": complete,
+                "accepted": True, "bytes": bytes_this_step,
+                "ready_cycle": cycle + ACCESS_LATENCY}
+
+    def xfer_finish(self, token, *, success=True):
+        if token not in self.transfers:
+            raise WorkspaceFault("stale or unknown XFER token")
+        transfer = self.transfers[token]
+        if transfer.cursor < transfer.length:
+            raise WorkspaceFault("XFER cannot finish before all source bytes are read")
+        transfer.terminal = True
+        return {"terminal": True, "success": bool(success)}
+
+    def xfer_wait(self, token):
+        if token not in self.transfers:
+            raise WorkspaceFault("stale or unknown XFER token")
+        transfer = self.transfers[token]
+        if not transfer.terminal:
+            raise WorkspaceFault("XFER.WAIT before terminal completion")
+        del self.transfers[token]
+        return {"consumed": True}
 
     def begin_ws_domain_switch(self):
         if any(t.workspace == WS for t in self.transfers.values()):
             raise WorkspaceFault("drain or cancel WS XFER before domain switch")
+        self.revoked_ws_epoch = self.ws_epoch
         self.ws_epoch = None
         self.ws_switch_pending = True
         self.ws_clear_rows = WORDS_PER_BANK
@@ -229,6 +249,9 @@ class WorkspaceTimingModel:
             raise WorkspaceFault("cannot publish WS epoch before full clear")
         if not isinstance(new_epoch, int) or new_epoch < 0:
             raise WorkspaceFault("invalid WS epoch")
+        if new_epoch == self.revoked_ws_epoch:
+            raise WorkspaceFault("new WS epoch must differ from revoked epoch")
         self.ws_epoch = new_epoch
+        self.revoked_ws_epoch = None
         self.ws_switch_pending = False
         return new_epoch
