@@ -68,6 +68,21 @@ The selected register organization is **32 entries per architectural bank**, wit
 - Context header: 64 bytes; complete context image: 1,856 bytes, fitting a 2 KiB resident context slot.
 - Register selector width: 5 bits.
 
+**FIXED logical dual-group organization (approved architecture decision)**
+
+Every 32-entry architectural register class is divided into two independently addressable logical groups, without changing its architectural register names, count, selector width or payload:
+- Group 0: entries 0–15 (for example RA0–RA15).
+- Group 1: entries 16–31 (for example RA16–RA31).
+- Apply the same split independently to RA, FA, DA and MA. RB/RC/RD remain bit-width views of the corresponding RA entry; they do not create extra groups or entries.
+
+The two groups have independent logical read/write access paths. The design must permit, in the same cycle, accesses to different registers in opposite groups, including:
+- one read from Group 0 while writing a different destination in Group 1;
+- one read from Group 1 while writing a different destination in Group 0;
+- two writes in one cycle when the destinations are distinct and one is in each group;
+- independent reads from the two groups in the same cycle.
+
+This is a logical access/connectivity guarantee, not a claim that the silicon uses exactly two SRAM macros or that each group has only one physical port. Requests within a group, multi-source instructions, FP128 pairs and wide MA/ME512 footprints are still subject to the shared 80R/64W logical RAC budget, instruction-atomic reservation, per-group conflict checks and writeback availability. No two writes may target the same architectural destination in one cycle. Extra same-group ports, replication and banking remain implementation choices and must be measured. The two-group split is FIXED; physical macro count, port count and placement remain OPEN.
+
 **Register connectivity and port-budget analysis (BASELINE / physical verification OPEN)**
 
 Initial worst-case logical operand demand, before broadcast/replication:
@@ -80,7 +95,7 @@ Initial worst-case logical operand demand, before broadcast/replication:
 
 **Physical organization:** RA, FA, DA and MA remain domain-separated physical register banks. One shared dynamic logical RAC allocator arbitrates their aggregate demand; it does not imply a single monolithic 80R/64W SRAM. Banking, replication, operand collectors/broadcast where proven, bypass and distributed writeback are implementation mechanisms. Multiple independent banks may accept writes in parallel in one cycle, while physical bank conflicts and writeback arbitration are checked separately. Conflicting writes to the same architectural destination are not permitted.
 
-**Queue depths, exact physical register-file ports, register bank/replica topology, cross-unit connectivity, same-cycle conflict policy, forwarding and writeback arbitration remain implementation/verification OPEN.** The logical starting budget is 80R/64W; the physical realization must be tested against normalized MA footprints and cycle-level contention. Workspace direction remains two independent 8 KiB arrays, each 16 banks × 512 B with 1R+1W per bank.
+**Queue depths, exact physical register-file ports beyond the fixed two-group logical access contract, register bank/replica topology, cross-unit connectivity, same-group multi-access conflict policy, forwarding and writeback arbitration remain implementation/verification OPEN.** The logical starting budget is 80R/64W; the physical realization must be tested against normalized MA footprints and cycle-level contention. Workspace direction remains two independent 8 KiB arrays, each 16 banks × 512 B with 1R+1W per bank.
 
 The older SPM/register note contains conflicting 64-entry figures. Those are superseded by the 2026-11-13 architecture revision and must not be copied forward.
 
@@ -362,3 +377,12 @@ Completed items are not reopened unless a new test or explicit design change req
 - 2026-11-24: replaced the former shared INT=8 execution pool with three independent fixed pools: Arithmetic ALU=8, Logic=8, Compare=8. Added class-specific issue queues; queue depths and physical register ports remain open pending aggregate demand analysis. Affected files: ISA-001 and this decision register.
 
 When a decision changes, append the date, old value, new value, reason, approving instruction, and affected specification/test files. Never silently overwrite history.
+
+
+### 2026-12-05 — Logical dual-group register access
+
+- Previous wording: 32-entry RA/FA/DA/MA banks were documented without their approved logical 16+16 access partition.
+- Approved wording: each class has independent logical Group 0 (0–15) and Group 1 (16–31), each with separate read/write access paths; distinct cross-group simultaneous read/write and dual-write are required.
+- Reason: permit concurrent operand reads and independent destination writeback without forcing all traffic through one undivided logical bank.
+- Scope boundary: this does not change 32 architectural entries, register widths, or global RAC 80R/64W; exact physical SRAM/macros/ports remain open.
+- Affected files: this decision register, NEXSUS-CPU-REGISTER-TRACE-001.md, legacy register-view note, and NEX-T024 tests.
