@@ -159,7 +159,8 @@ class WorkspaceTimingModel:
         self._epoch_check(workspace, epoch, privileged)
         if not isinstance(token, str) or not token or token in self.transfers:
             raise WorkspaceFault("invalid or duplicate XFER token")
-        if not isinstance(length, int) or length < 0 or offset < 0 or offset + length > SIZE_BYTES:
+        if (not isinstance(offset, int) or not isinstance(length, int) or
+                offset < 0 or length < 0 or offset + length > SIZE_BYTES):
             raise WorkspaceFault("XFER source range exceeds workspace bounds")
         self.transfers[token] = Transfer(token, workspace, offset, length)
         return {"accepted": True, "token": token}
@@ -177,8 +178,20 @@ class WorkspaceTimingModel:
         remaining = transfer.length - transfer.cursor
         bytes_this_step = min(remaining, BANKS * 8)
         start = transfer.start + transfer.cursor
-        _size, lanes = self._footprint(start, 512 if bytes_this_step == 64 else
-                                      (bytes_this_step * 8 if bytes_this_step in (1, 2, 4, 8, 16, 32) else 64))
+        # Keep at most one 64-bit word per physical bank in a cycle. For an
+        # unaligned source, the 16-word window may require one fewer byte beat.
+        first_word = start // 8
+        while bytes_this_step > 0:
+            last_word = (start + bytes_this_step - 1) // 8
+            lanes = [(word % BANKS, word // BANKS)
+                     for word in range(first_word, last_word + 1)]
+            if len({bank for bank, _row in lanes}) == len(lanes):
+                break
+            bytes_this_step -= 1
+        if bytes_this_step <= 0:
+            return {"complete": False, "accepted": False,
+                    "reason": "unaligned XFER cannot form a bank-conflict-free beat",
+                    "bytes": 0}
         ok, reason = self._ports_available(transfer.workspace, lanes, "read", cycle)
         if not ok:
             return {"complete": False, "accepted": False, "reason": reason, "bytes": 0}
