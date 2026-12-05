@@ -419,8 +419,10 @@ No new cross-architecture performance ranking is accepted until:
 - No physical register-bank count or port topology is selected from T019. NEX-T022 is a required simulator-model validity gate before the sweep is used for candidate selection.
 - Evidence: CI run [#563](https://github.com/benimprojem/NEXSUS-New-PC-Architecture/actions/runs/47261733132), commit `6cbf0ff9e22c85fdeb3f9c0cf29e6958188b76dc`.
 
-### 3.15 NEX-T022 effective throughput under physical register-port contention (planned)
+### 3.15 NEX-T022 effective throughput under physical register-port contention (IMPLEMENTED — CI pending)
 - Construct a workload with enough independent operations to avoid a single dependency chain masking stalls; use controlled bank concentration and bank distribution.
 - Compare a no-conflict/adequate-port baseline against deliberately constrained per-bank ports while holding logical operations, issue width, units, latency and RAC logical budget constant.
 - Require lower effective issue/retire throughput or higher completion cycles when conflicts are introduced, and require increased blocked counters to correspond to observable cycle/throughput impact.
+- CI history: runs [47473066883](https://github.com/benimprojem/NEXSUS-New-PC-Architecture/actions/runs/47473066883) and [47473463157](https://github.com/benimprojem/NEXSUS-New-PC-Architecture/actions/runs/47473463157) failed in the test harness/workload assertions. The write test was revised to avoid same-destination conflicts and read-port masking.
+- Current validation: [CI #47473985189](https://github.com/benimprojem/NEXSUS-New-PC-Architecture/actions/runs/47473985189), commit `d55f3bf9c86d7fb4fa0b8f4195890f97154960af`; regression tests have passed, but the full workflow is still running. Do not mark VALID until the workflow completes successfully.
 - If this gate fails, fix the simulator accounting/scheduling model before rerunning or interpreting topology sweeps. Keep the architecture topology OPEN.
