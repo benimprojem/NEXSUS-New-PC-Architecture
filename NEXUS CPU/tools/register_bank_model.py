@@ -32,6 +32,23 @@ class RegisterFile:
             raise RegisterAccessError(f"{bank} index out of range: {index}")
 
     @staticmethod
+    def physical_subbank(index, subbanks_per_group=4):
+        """Map an architectural index to a physical sub-bank in its group.
+
+        Baseline: four sub-banks per 16-entry logical group (eight per class).
+        """
+        RegisterFile.logical_group(index)  # validates the architectural index
+        if (not isinstance(subbanks_per_group, int)
+                or subbanks_per_group <= 0
+                or 16 % subbanks_per_group):
+            raise RegisterAccessError(
+                "subbanks_per_group must be a positive divisor of 16"
+            )
+        group = index // 16
+        within_group = index % 16
+        return group * subbanks_per_group + (within_group % subbanks_per_group)
+
+    @staticmethod
     def logical_group(index):
         """Return the fixed 16+16 logical access group for a register index."""
         if not isinstance(index, int) or not 0 <= index < 32:
@@ -64,6 +81,13 @@ class RegisterFile:
         for key, count in write_counts.items():
             if count > 1:
                 raise RegisterAccessError(f"{key[0]} G{key[1]} write-path conflict: {count}")
+        # Validate every write before any state change (all-or-none cycle commit).
+        for bank, index, value in writes:
+            _count, width = BANK_LAYOUT[bank]
+            if not isinstance(value, int) or value < 0 or value >= (1 << width):
+                raise RegisterAccessError(
+                    f"value does not fit {bank}{index} ({width} bits)"
+                )
         pending = {(bank, index): value for bank, index, value in writes}
         results = [
             pending[(bank, index)] if forwarding and (bank, index) in pending
