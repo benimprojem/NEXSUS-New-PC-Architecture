@@ -90,15 +90,18 @@ class WorkspaceTimingModel:
         used = self.read_used[workspace].get(cycle, set())
         writes = self.write_used[workspace].get(cycle, set())
         requested = set(lanes)
+        requested_banks = {bank for bank, _row in requested}
+        used_read_banks = {bank for bank, _row in used}
+        used_write_banks = {bank for bank, _row in writes}
         if direction == "read":
-            if requested & used:
+            if requested_banks & used_read_banks:
                 return False, "workspace read-port conflict"
             # Same-bank, same-row read/write is serialized; different rows
             # may use the independent 1R+1W ports.
             if requested & writes:
                 return False, "same-address read/write hazard"
         else:
-            if requested & writes:
+            if requested_banks & used_write_banks:
                 return False, "workspace write-port conflict"
             if requested & used:
                 return False, "same-address read/write hazard"
