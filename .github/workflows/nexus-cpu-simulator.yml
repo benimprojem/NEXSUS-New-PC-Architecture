@@ -708,6 +708,23 @@ jobs:
       - name: Run NEX-T024 logical 16+16 register-group contract
         run: |
           (cd "NEXUS CPU/tools" && python test_register_logical_groups_t024.py)
+      - name: Run NEX-T025 dependency-bearing register workload trace sweep
+        run: |
+          python -m py_compile "NEXUS CPU/tools/register_workload_trace_sweep_t025.py"
+          python -m py_compile "NEXUS CPU/tools/test_register_workload_trace_t025.py"
+          (cd "NEXUS CPU/tools" && python test_register_workload_trace_t025.py)
+          python "NEXUS CPU/tools/register_workload_trace_sweep_t025.py" --json > /tmp/nexus-register-workload-trace-t025.json
+          python - <<'PY'
+          import json
+          data = json.load(open("/tmp/nexus-register-workload-trace-t025.json", encoding="utf-8"))
+          assert data["result_count"] == 144, data["result_count"]
+          assert data["compiler_allocator_fidelity"] is False
+          assert all(row["status"] in ("completed", "infeasible") for row in data["results"])
+          for row in data["results"]:
+              if row["status"] == "completed":
+                  assert row["retired_ops"] == row["logical_ops"]
+          print("PASS: 144 dependency-bearing workload/bank/port cases; logical work preserved.")
+          PY
       - name: Run register sub-bank topology sensitivity sweep
         run: |
           python "NEXUS CPU/tools/register_subbank_topology_sweep.py" --json > /tmp/nexus-register-subbank-topology.json
