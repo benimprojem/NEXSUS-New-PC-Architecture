@@ -61,7 +61,7 @@ These tests are designed from the architecture contract upward. Implement them i
 | NEX-T024 | 16+16 logical register-group semantics | Verify independent G0=0–15/G1=16–31 read/write paths for RA/FA/DA/MA, cross-group simultaneous read/write, distinct dual-write, alias and wide-operand rules | VALID — CI #583 |
 | NEX-T025 | Dependency-bearing register workload trace and physical sub-bank sensitivity | Build register identities from canonical dependency-bearing CPU workloads with live-range overlap preserved; preserve G0/G1 in physical mapping; compare 2/4/8/16 sub-banks per class and per-bank port candidates at fixed 80R/64W; preserve logical operation counts | VALID — CI #594 |
 | NEX-T026 | Register-class-specific physical RAC port sensitivity | 11 DA-constrained class-port configurations × 13 dependency-bearing workloads = 143 cases | VALID — CI #47489260732 |
-| NEX-T027 | Destination-alias attribution | Diagnose dead-result destination reuse; full sink semantics and corrected replay remain OPEN | IMPLEMENTED — initial diagnostic CI #47491300226; full audit OPEN |
+| NEX-T027 | Destination-alias attribution | Dead-result sink semantics, preserve live dependency allocation, replay all 13 canonical workloads and retain detection of deliberate same-cycle duplicate destinations | IMPLEMENTED — CI #47499078054 pending final result |
 | NEX-T028 | Selected non-uniform physical register-port baseline | Validate RA/FA=2R/2W and DA/MA=4R/2W across all 13 workloads | VALID — CI #47492863561 |
 | NEX-T029 | Demand-shaped shared RAC allocation | Prove 4R/4W, 2R/8W, no fixed quotas, borrowable idle capacity, 80R/64W aggregate ceilings and physical sub-bank limits | VALID — CI #47495858479 (47/47) |
 
@@ -518,3 +518,12 @@ No new cross-architecture performance ranking is accepted until:
 - Contract: global 80R/64W is an aggregate logical envelope, not fixed class quotas. Ready instruction footprints receive atomic demand-shaped grants; unused capacity is borrowable. Physical per-sub-bank port limits remain independently enforced.
 - Validation: **VALID** on [CI #47495858479](https://github.com/benimprojem/NEXSUS-New-PC-Architecture/actions/runs/47495858479), commit `7f581c66532ff09ea776a9893cb884f38b039cea`; full workflow passed 47/47 steps.
 - T027 sink-model follow-up is separate and currently under CI; T029 validation is not affected by that later trace allocator change.
+
+
+### 3.27 NEX-T027 destination-alias attribution — implementation checkpoint
+
+- Trace builder: `NEXUS CPU/tools/register_workload_trace_sweep_t025.py`; test: `NEXUS CPU/tools/test_register_trace_destination_alias_t027.py`.
+- Dead result values with no consumer remain executable and retire, but no longer receive an architectural destination write in the deterministic trace. This avoids inventing WAW pressure from repeatedly reusing one sink destination.
+- Live values retain dependency-preserving register allocation. A directed test deliberately injects a duplicate same-cycle destination and requires the simulator to count/block the conflict; this ensures the fix does not disable real conflict detection.
+- The corrected T025 ME512 test now distinguishes operation-level operand footprint from physical register mapping: independent ME512 operations with no explicit producer dependencies do not fabricate MA register assignments.
+- Validation is pending on CI [#47499078054](https://github.com/benimprojem/NEXSUS-New-PC-Architecture/actions/runs/47499078054). Do not mark T027 VALID until the full workflow and the NEX-T027 step pass.
