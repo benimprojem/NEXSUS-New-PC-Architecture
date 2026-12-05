@@ -432,5 +432,5 @@ When a decision changes, append the date, old value, new value, reason, approvin
 - Clarification: 80R/64W remains the maximum aggregate logical service envelope per core per cycle, not a fixed per-class/per-region reservation. Ready instructions receive atomic grants from the shared pool; idle capacity is borrowable without fixed quotas.
 - Valid request shapes include 4R/4W and 2R/8W. These are logical RAC grants, not per-sub-bank port promises; physical feasibility still obeys RA/FA=2R/2W and DA/MA=4R/2W on each selected physical sub-bank.
 - Reason: avoid idle RAC capacity in one register domain while another domain is blocked by an artificial quota. Preserve independent global read/write ceilings and physical bank contention.
-- Validation: NEX-T029 directed tests added; pending CI.
-- Affected files: rac_allocator.py contract, test_rac_flexible_budget_t029.py, register trace specification, test registry and simulator workflow.
+- Validation: [CI #47495858479](https://github.com/benimprojem/NEXSUS-New-PC-Architecture/actions/runs/47495858479), commit `7f581c66532ff09ea776a9893cb884f38b039cea`; full simulator workflow passed 47/47 steps. Directed demand shapes, cross-domain full-envelope allocation, physical sub-bank access accounting and aggregate ceiling assertions passed.
+- Affected files: `NEXUS CPU/tools/rac_allocator.py`, `NEXUS CPU/tools/test_rac_flexible_budget_t029.py`, register trace specification, test registry and simulator workflow.
