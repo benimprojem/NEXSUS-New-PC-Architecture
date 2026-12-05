@@ -54,8 +54,9 @@ These tests are designed from the architecture contract upward. Implement them i
 | NEX-T017 | Cycle-level physical register-bank ports | Explicit RA/FA/DA/MA operand identities enforce configurable per-bank read/write ports; different banks proceed in parallel, same-bank port conflicts retry, same-cycle duplicate destinations serialize, and missing identity is rejected when physical-port mode is enabled | VALID |
 | NEX-T018 | Physical register sub-bank mapping | Configurable bank count per RA/FA/DA/MA class; register index maps deterministically by index modulo bank count; per-sub-bank read/write limits, collisions, parallelism and MA512 paired-entry accesses are tested without freezing a default topology | VALID |
 | NEX-T019 | Physical register sub-bank topology sensitivity | Sweep 2/4/8/16 sub-banks and 1R/1W, 2R/1W, 2R/2W and 4R/2W per-bank candidates under distributed and concentrated register-access mixes; reject impossible single-instruction port footprints immediately; select no default topology | VALID |
-| NEX-T020 | Concurrent CPU-native and System Fabric RAM service | CPU direct App/Data RAM access progresses concurrently with GPU/other node requests routed by Fabric to RAM controllers; CPU is not a payload relay; independent App/Data progress, descriptor bounds and local backpressure are explicit; bank-group layout is not prescribed | IMPLEMENTED — CI pending |
-| NEX-T021 | System Fabric minimum bandwidth and multi-node distribution | At least 128 B/cycle read and 128 B/cycle write simultaneously; multiple destination nodes receive concurrent read traffic; independent read/write service, fairness, no CPU-native bandwidth deduction and no starvation | IMPLEMENTED — CI pending |
+| NEX-T020 | Concurrent CPU-native and System Fabric RAM service | CPU direct App/Data RAM access progresses concurrently with GPU/other node requests routed by Fabric to RAM controllers; CPU is not a payload relay; independent App/Data progress, descriptor bounds and local backpressure are explicit; bank-group layout is not prescribed | VALID — CI #563, model/service-contract scope |
+| NEX-T021 | System Fabric minimum bandwidth and multi-node distribution | At least 128 B/cycle read and 128 B/cycle write simultaneously; multiple destination nodes receive concurrent read traffic; independent read/write service, fairness, no CPU-native bandwidth deduction and no starvation | VALID — CI #563, model/service-contract scope |
+| NEX-T022 | Register-port contention must affect effective throughput | A controlled dependency-light workload demonstrates that increasing same-bank read/write port conflicts changes issue/retirement cycles or throughput; report cycles, IPC, blocked-op counters and operation-count invariants; do not select physical topology until this model-validity gate passes | PLANNED |
 
 
 ### 3.1 NEX-T001 implementation record
@@ -410,3 +411,15 @@ No new cross-architecture performance ranking is accepted until:
 - T020 checks descriptor range boundaries, concurrent CPU-native App/Data progress, target-node payload access without CPU relay, and local backpressure isolation.
 - T021 checks 128 B/cycle aggregate Fabric read + write concurrently, multi-node distribution, and round-robin starvation prevention.
 - Validation scope is a deterministic service-contract model; it does not represent physical bank timing, RTL or silicon.
+
+### 3.14 NEX-T019 topology sweep interpretation
+- CI #563 artifact `nexus-register-subbank-topology.json` contains all 32 cases (2/4/8/16 banks × four port configurations × distributed/concentrated patterns); the single-instruction 2-bank/1-read-port cases are correctly rejected as infeasible.
+- In the 24-round artifact, every completed case reports 142 cycles and IPC 1.183, even though physical read/write and destination-conflict counters vary substantially. This means the sweep confirms configuration acceptance and stall accounting, but **does not rank physical topologies by throughput**.
+- No physical register-bank count or port topology is selected from T019. NEX-T022 is a required simulator-model validity gate before the sweep is used for candidate selection.
+- Evidence: CI run [#563](https://github.com/benimprojem/NEXSUS-New-PC-Architecture/actions/runs/47261733132), commit `6cbf0ff9e22c85fdeb3f9c0cf29e6958188b76dc`.
+
+### 3.15 NEX-T022 effective throughput under physical register-port contention (planned)
+- Construct a workload with enough independent operations to avoid a single dependency chain masking stalls; use controlled bank concentration and bank distribution.
+- Compare a no-conflict/adequate-port baseline against deliberately constrained per-bank ports while holding logical operations, issue width, units, latency and RAC logical budget constant.
+- Require lower effective issue/retire throughput or higher completion cycles when conflicts are introduced, and require increased blocked counters to correspond to observable cycle/throughput impact.
+- If this gate fails, fix the simulator accounting/scheduling model before rerunning or interpreting topology sweeps. Keep the architecture topology OPEN.
