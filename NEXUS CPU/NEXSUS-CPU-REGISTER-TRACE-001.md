@@ -91,9 +91,9 @@ The uniform 2R/2W baseline is not assumed to be optimal for every architectural 
 - DA: LOAD destination and STORE source pressure, including 64-byte transfer footprints;
 - MA: VEC/ME512 wide operand pressure, including aligned 512-bit pairs.
 
-Candidates are 1R/1W, 2R/1W, 2R/2W and 4R/2W for the varied class; the other three classes remain at 2R/2W. The 13 unique port configurations are replayed across all 13 T025 workload families (169 cases). This isolates each class's marginal port contribution without changing the global logical RAC budget or mixing bank-count effects into the same experiment.
+Candidates vary RA, FA and MA across 1R/1W, 2R/1W and 4R/2W around the 2R/2W reference. DA is a mandatory floor: its read-port count and write-port count each equal the maximum configured for any class. Therefore any RA/FA/MA increase propagates to DA; DA is never tested below the strongest other class. A DA-only 4R/2W headroom point is also included. The resulting 11 unique port configurations are replayed across all 13 T025 workload families (143 cases). This respects the data-staging path while still exposing the cost/performance trade-off of class-specific RA/FA/MA provisioning.
 
-The output reports completion/infeasibility, cycles/IPC, physical read/write stalls and destination conflicts. Since only one class changes in each candidate, compare its workload-specific delta against the uniform reference; do not infer silicon macro area, power or timing from these model results. The experiment is model-only and selects no physical default until CI and the resulting artifact are reviewed.
+The output reports completion/infeasibility, cycles/IPC, physical read/write stalls and destination conflicts. Compare each workload-specific delta against the uniform reference, accounting for the mandatory DA capacity propagation. Do not interpret propagated DA ports as an independently isolated class change, and do not infer silicon macro area, power or timing from these model results. The experiment is model-only and selects no physical default until CI and the resulting artifact are reviewed.
 
 ## 8. Non-goals and open items
 
