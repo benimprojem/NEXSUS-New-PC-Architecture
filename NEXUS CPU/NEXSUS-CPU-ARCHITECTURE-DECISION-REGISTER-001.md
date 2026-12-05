@@ -406,3 +406,14 @@ When a decision changes, append the date, old value, new value, reason, approvin
 - New finding: the mixed VEC+ME512 memory-overlap trace has 1195 read-port stalls at 8-bank 2R/2W (437 cycles). Both 8-bank 4R/2W and 16-bank 2R/1W reach 405 cycles without read-port stalls. The two alternatives remain OPEN pending physical cost and per-class port analysis.
 - The separate sub-bank sweep's 142-cycle completion floor prevents cycle-based topology ranking; conflict counters and feasibility are the valid observations. Concentrated destination conflicts remain even with more banks.
 - Scope: deterministic model validation only; no production compiler allocator fidelity or silicon timing/area/power claim.
+
+
+### 2026-12-05 — Register-class port sensitivity (NEX-T026)
+
+- Validation: [CI #47489260732](https://github.com/benimprojem/NEXSUS-New-PC-Architecture/actions/runs/47489260732) passed the full workflow (44/44 steps); artifact ID `15919118923` preserves 143 T026 result rows.
+- All 143 candidates completed and retired all logical operations. RA 1R/1W caused scalar-control to rise from 132 to 251 cycles; FA 1R/1W caused a smaller numeric-tile regression (297 to 298 cycles). 2R/1W showed no cycle change and no physical write-port stalls were observed.
+- The DA maximum-capacity rule couples the 4R/2W variants: increasing RA, FA or MA also increases DA. Those candidates match the DA-only 4R/2W point, improving mixed VEC+ME512 from 437 to 405 cycles and removing 1195 read-port stalls. This is evidence for the DA staging path, not proof that each varied class independently requires 4R/2W.
+- The uniform reference retains 110,566 aggregate destination-conflict stalls; writeback/destination arbitration remains a separate open item.
+- Decision: retain 8 sub-banks/class and 2R/2W as comparison reference only. **No physical register-port defaults are frozen by T026.** Continue with destination-conflict/writeback arbitration and a decoupled DA/class-specific study.
+- Scope: deterministic model validation only; no silicon timing, area, power or production allocator fidelity claim.
+- Affected files: TEST-REGISTRY-001.md, NEXSUS-CPU-REGISTER-TRACE-001.md, this decision register, and NEXSUS-CPU-REGISTER-CLASS-PORT-FINDINGS-T026.md.
