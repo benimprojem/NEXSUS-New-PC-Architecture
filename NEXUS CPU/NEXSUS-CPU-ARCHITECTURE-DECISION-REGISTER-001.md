@@ -311,28 +311,31 @@ Completed items are not reopened unless a new test or explicit design change req
 ### 1. CI and architecture records
 - [x] NEX-T019 sensitivity sweep passed on CI run [45490853958](https://github.com/benimprojem/NEXSUS-New-PC-Architecture/actions/runs/45490853958).
 - [x] Record NEX-T019 as VALID within its synthetic topology-sensitivity scope and preserve the run link.
-- [x] Upload the NEX-T019 JSON sweep output as a CI artifact.
-- [ ] Refresh this register and related documents after each milestone; do not keep completed work in the open-items list.
+- [x] Preserve and inspect the dedicated T019 JSON artifact from CI #563 (artifact ID `15807817615`); 32 cases, 24 rounds, 168 ops/case. No topology is ranked because all completed cases report 142 cycles / IPC 1.183.
+- [x] Refresh this register, Test Registry, memory-path naming reference and workspace naming reference with the verified artifact and canonical OS/WS symbols.
+- [ ] Add compiler/register-allocator-derived traces and a throughput-sensitive mixed workload; T022 remains the gate before physical topology selection.
 
 ### 2. RAM service contract — CPU-native plus Fabric clients
 - [x] CPU has direct/native App RAM and Data RAM paths; CPU requests do not traverse System Fabric.
 - [x] GPU/other non-CPU nodes request code/data through System Fabric to the RAM controller; CPU is not the payload relay.
 - [x] RAM may service CPU-native and Fabric-originated traffic concurrently, with local bank/port conflicts and fair arbitration only where resources are actually shared.
-- [ ] Specify Fabric-side bandwidth/service curves independently from the 64 B/cycle/core CPU-native connection.
-- [ ] Define request queues, QoS/fairness, shared-bank conflict behavior, and acceptance tests for concurrent CPU+GPU/Fabric traffic.
-- [ ] Define task descriptor/header, address-domain permissions, cache visibility/order, result writeback and completion notification.
-- [ ] Validate aggregate capacity for simultaneous CPU-native and Fabric demand; group count/placement remains an implementation choice.
+- [x] Establish minimum Fabric service of 128 B/cycle read + 128 B/cycle write concurrently, with multi-node distribution and fairness tests (NEX-T021, CI #563; model/service-contract scope).
+- [x] Validate concurrent CPU-native App/Data RAM access and Fabric-originated RAM service without CPU payload relay (NEX-T020, CI #563; model/service-contract scope).
+- [ ] Integrate destination queues/QoS, shared-bank arbitration, physical controller service curves and aggregate-capacity validation.
+- [ ] Freeze task descriptor/header, address-domain permissions, cache visibility/order, result writeback and end-to-end completion protocol.
 
 ### 3. Register physical topology
 - [x] NEX-T019 tested 32 configurations (2/4/8/16 sub-banks × four per-bank port candidates × distributed/concentrated patterns); no default topology selected.
-- [ ] Inspect and preserve the sweep JSON artifact; add compiler/register-allocator-derived traces and realistic mixed workload patterns.
+- [x] Inspect and preserve the dedicated sweep JSON artifact (CI #563, artifact ID `15807817615`).
+- [ ] Add compiler/register-allocator-derived traces and realistic mixed workload patterns.
 - [ ] Compare candidate conflict/stall, area, timing and power costs before selecting any physical topology.
 
 ### 4. Cache and workspace timing/ports
 - [x] Cache sharing and capacity groups are defined and tested.
 - [ ] Freeze cache line size, associativity, replacement, hit/miss latency, ports/bandwidth, write policy, coherence/visibility and memory-controller integration.
 - [ ] Define OS/WS physical bank/port/latency, WLOAD/WSTORE arbitration, XFER timing and domain-transition clearing/reinitialization.
-- [ ] Resolve canonical OS/WS naming in older context documents.
+- [x] Resolve canonical symbol in the current workspace and memory-path naming references: OS Space = OS, Work Space = WS.
+- [ ] Audit older context/interface documents and update active prose; retain legacy labels only in clearly marked historical migration notes.
 
 ### 5. System Fabric integration
 - [ ] Define packet/task descriptor, source/destination addressing, permissions, queue depths, arbitration/QoS, routing and flow control.
