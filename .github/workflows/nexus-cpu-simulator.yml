@@ -769,6 +769,11 @@ jobs:
         run: |
           python -m py_compile "NEXUS CPU/tools/test_register_trace_destination_alias_t027.py"
           (cd "NEXUS CPU/tools" && python test_register_trace_destination_alias_t027.py)
+      - name: Run NEX-T028 selected register-port baseline validation
+        run: |
+          python -m py_compile "NEXUS CPU/tools/register_port_baseline_t028.py" "NEXUS CPU/tools/test_register_port_baseline_t028.py"
+          (cd "NEXUS CPU/tools" && python test_register_port_baseline_t028.py)
+          python "NEXUS CPU/tools/register_port_baseline_t028.py" --json /tmp/nexus-register-port-baseline-t028.json
       - name: Upload comparison and CS sweep results
         if: always()
         uses: actions/upload-artifact@v4
@@ -801,4 +806,5 @@ jobs:
             /tmp/nexus-register-subbank-topology.json
             /tmp/nexus-register-workload-trace-t025.json
             /tmp/nexus-register-class-ports-t026.json
+            /tmp/nexus-register-port-baseline-t028.json
           if-no-files-found: ignore
