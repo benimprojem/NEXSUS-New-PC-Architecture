@@ -157,7 +157,8 @@ These tests are designed from the architecture contract upward. Implement them i
 - Sub-bank mode requires both directional port maps and every configured register class in both maps. An instruction whose own footprint exceeds one physical sub-bank's ports is rejected immediately rather than stalling until the simulator cycle limit.
 - Simulator results now report `retired_ops` and `completed`; partial streams cannot be mistaken for successful workloads.
 - Validation: **VALID** on CI run [45490853958](https://github.com/benimprojem/NEXSUS-New-PC-Architecture/actions/runs/45490853958); full workflow passed (40/40 steps), including the 32-case sweep and regression suite.
-- Artifact: `nexus-cpu-comparison-results` (run artifact ID `14967770148`); the JSON sweep output is now included in the workflow artifact upload.
+- Initial validation artifact: `nexus-cpu-comparison-results` (run artifact ID `14967770148`). This artifact does **not** contain the dedicated T019 JSON.
+- Dedicated sweep artifact: CI #563, artifact `nexus-register-subbank-topology.json` (artifact ID `15807817615`), commit `6cbf0ff9e22c85fdeb3f9c0cf29e6958188b76dc`. Audit confirms 32 configurations, 24 rounds, 168 operations/case; 2-bank/1R1W cases are rejected as infeasible. All completed cases report 142 cycles / IPC 1.183, so this is configuration/stall-accounting evidence, not a topology ranking.
 - Scope limitation: synthetic access-pattern sensitivity only. Compiler/register-allocator-derived operand traces, physical macro area/timing/power, replication and bypass costs remain future validation inputs.
 
 ### 3.13 NEX-T020 concurrent CPU-native and System Fabric RAM service (planned)
