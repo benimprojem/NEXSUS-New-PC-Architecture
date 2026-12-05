@@ -57,6 +57,7 @@ These tests are designed from the architecture contract upward. Implement them i
 | NEX-T020 | Concurrent CPU-native and System Fabric RAM service | CPU direct App/Data RAM access progresses concurrently with GPU/other node requests routed by Fabric to RAM controllers; CPU is not a payload relay; independent App/Data progress, descriptor bounds and local backpressure are explicit; bank-group layout is not prescribed | VALID — CI #563, model/service-contract scope |
 | NEX-T021 | System Fabric minimum bandwidth and multi-node distribution | At least 128 B/cycle read and 128 B/cycle write simultaneously; multiple destination nodes receive concurrent read traffic; independent read/write service, fairness, no CPU-native bandwidth deduction and no starvation | VALID — CI #563, model/service-contract scope |
 | NEX-T022 | Register-port contention must affect effective throughput | A controlled dependency-light workload demonstrates that increasing same-bank read/write port conflicts changes issue/retirement cycles or throughput; report cycles, IPC, blocked-op counters and operation-count invariants; do not select physical topology until this model-validity gate passes | IMPLEMENTED — CI pending |
+| NEX-T023 | OS/WS cycle timing, transfer arbitration and protection-domain reinitialization | Verify selected 16×512 B per-array 1R+1W model, 1-cycle access baseline, 80R/64W RAC atomic admission, XFER/WLOAD/WSTORE bank interactions, 64-cycle WS clear, epoch revocation and stale-request rejection | PLANNED |
 
 
 ### 3.1 NEX-T001 implementation record
@@ -426,3 +427,11 @@ No new cross-architecture performance ranking is accepted until:
 - CI history: runs [47473066883](https://github.com/benimprojem/NEXSUS-New-PC-Architecture/actions/runs/47473066883) and [47473463157](https://github.com/benimprojem/NEXSUS-New-PC-Architecture/actions/runs/47473463157) failed in the test harness/workload assertions. The write test was revised to avoid same-destination conflicts and read-port masking.
 - Current validation: [CI #47473985189](https://github.com/benimprojem/NEXSUS-New-PC-Architecture/actions/runs/47473985189), commit `d55f3bf9c86d7fb4fa0b8f4195890f97154960af`; regression tests have passed, but the full workflow is still running. Do not mark VALID until the workflow completes successfully.
 - If this gate fails, fix the simulator accounting/scheduling model before rerunning or interpreting topology sweeps. Keep the architecture topology OPEN.
+
+
+### 3.16 NEX-T023 OS/WS cycle timing and protection epoch
+
+- Specification: `NEXUS CPU/NEXSUS-CPU-WORKSPACE-TIMING-001.md`.
+- Selected cycle-model baseline: OS and WS are separate 8 KiB arrays, each 16 banks × 512 B, 1R+1W per bank; 1-cycle bank access latency; 80R/64W logical RAC; 64-cycle full WS clear using all bank write ports.
+- XFER uses separate transfer-engine logical accounting but shares the selected workspace's physical read ports with WLOAD; overlapping WSTORE is blocked by the source-range reservation.
+- Status: **PLANNED** — no T023 implementation/CI validation yet. The 1-cycle access and 64-cycle clear values are model assumptions, not measured SRAM timing.
