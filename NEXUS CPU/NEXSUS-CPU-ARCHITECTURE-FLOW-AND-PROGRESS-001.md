@@ -72,7 +72,7 @@ Minimum Fabric service: **128 B/cycle read + 128 B/cycle write concurrently**, i
 | CPU-native App/Data RAM | 64 B/cycle/core each | T002/T014 valid at current model scope; physical concurrent service reconciliation open |
 | Bank group | 8×64-bit = 64 B/cycle/group | Candidate, not full Fabric capacity |
 | Fabric clock | 2× CPU | Clock ratio fixed; lane/protocol open |
-| Fabric service | 128 B/cycle read + write simultaneously | T020/T021 planned validation |
+| Fabric service | 128 B/cycle read + write simultaneously | T020/T021 VALID on CI #563 (model/service-contract scope) |
 | CodeFlow | C0 64 KiB; CS 8×2 KiB; EB 2×2 KiB | T003/T013 valid |
 | Cache | 8×L1 / 4×L2 / 2×L3 / 1×L4 | T005 valid; ports/latency/coherence open |
 | Execution | ALU8, Logic8, Compare8, FP64×6, FMA×4, VEC×2, ME512×1 | T006 valid |
@@ -92,12 +92,12 @@ Minimum Fabric service: **128 B/cycle read + 128 B/cycle write concurrently**, i
 Every task follows: **specification → implementation → independent test → independent audit → correction → full CI → status/report update**. Parallel tasks do not edit the same file without coordinator ownership.
 
 ## 7. Ordered plan
-1. CI and architecture records: prior checkpoint CI #558 passed; current batch updates service contract and overview.
+1. CI and architecture records: CI #563 passed (commit 6cbf0ff); T020/T021 service-contract tests VALID at model scope.
 2. RAM connection versus physical capacity: active; reconcile 64 B/cycle/core native paths with physical controller service.
-3. Physical register topology: derive candidates from completed sub-bank sweep; no default without evidence.
+3. Physical register topology: T019 sweep completed; no default selected because all completed cases report identical total cycles. NEX-T022 will validate that physical-port stalls affect throughput before candidate ranking.
 4. Cache/workspace timing and ports: complete service, latency, port and workspace contracts.
-5. System Fabric integration: validate 128 B/cycle read + write concurrently, multi-node distribution, descriptor, visibility, fairness and local conflicts.
+5. System Fabric service contract: T020/T021 VALID in CI #563; physical RAM-controller implementation, visibility/coherence and end-to-end node integration remain open.
 6. Full architecture benchmark: only after 1–5; regenerate comparison report from one validated revision.
 
 ## 8. Status discipline
-FIXED is an architecture decision, not silicon validation. VALID means the named test passed on a recorded commit. OPEN means implementation, measurement or protocol is incomplete. Do not mark T020/T021 VALID before CI.
+FIXED is an architecture decision, not silicon validation. VALID means the named test passed on a recorded commit. OPEN means implementation, measurement or protocol is incomplete. T020/T021 are VALID for the tested deterministic service model on CI #563; this does not claim RTL or physical validation.
