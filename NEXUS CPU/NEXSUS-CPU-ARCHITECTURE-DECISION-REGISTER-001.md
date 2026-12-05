@@ -311,6 +311,7 @@ Completed items are not reopened unless a new test or explicit design change req
 ### 1. CI and architecture records
 - [x] NEX-T019 sensitivity sweep passed on CI run [45490853958](https://github.com/benimprojem/NEXSUS-New-PC-Architecture/actions/runs/45490853958).
 - [x] Record NEX-T019 as VALID within its synthetic topology-sensitivity scope and preserve the run link.
+- [x] NEX-T022 physical-port throughput gate passed full CI #567 (run [47473985189](https://github.com/benimprojem/NEXSUS-New-PC-Architecture/actions/runs/47473985189), 41/41 steps); topology selection remains OPEN.
 - [x] Preserve and inspect the dedicated T019 JSON artifact from CI #563 (artifact ID `15807817615`); 32 cases, 24 rounds, 168 ops/case. No topology is ranked because all completed cases report 142 cycles / IPC 1.183.
 - [x] Refresh this register, Test Registry, memory-path naming reference and workspace naming reference with the verified artifact and canonical OS/WS symbols.
 - [ ] Add compiler/register-allocator-derived traces and a throughput-sensitive mixed workload; T022 remains the gate before physical topology selection.
