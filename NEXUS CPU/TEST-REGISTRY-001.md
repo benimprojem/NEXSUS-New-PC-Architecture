@@ -466,7 +466,7 @@ No new cross-architecture performance ranking is accepted until:
 ### 3.19 NEX-T026 register-class-specific physical RAC port sensitivity (IMPLEMENTED — CI pending)
 
 - Hold the group-preserving 8-sub-bank/class mapping, 80R/64W logical RAC, 16-wide backend issue setting, canonical 13 dependency-bearing workload traces and all logical operations constant.
-- Use a uniform 2R/2W-per-bank reference. Change only one class at a time (RA, FA, DA or MA) across 1R/1W, 2R/1W and 4R/2W alternatives; the unchanged classes remain at 2R/2W. This yields 13 unique configurations × 13 workloads = 169 cases.
+- Use a uniform 2R/2W-per-bank reference. Change only one class at a time (RA, FA, DA or MA) across 1R/1W, 2R/1W and 4R/2W alternatives; the unchanged classes remain at 2R/2W. This yields 11 unique configurations × 13 workloads = 143 cases. DA is constrained to match the highest read-port and write-port capacity configured in any class; increases in RA/FA/MA propagate to DA, and a DA-only 4R/2W headroom point is included.
 - Purpose: isolate marginal physical read/write-port demand by class before considering a non-uniform implementation. This sweep does not select hardware defaults and does not change logical RAC budgets or architectural register counts.
 - Test and workflow integration: `register_class_port_sweep_t026.py`, `test_register_class_port_sweep_t026.py`, and `.github/workflows/nexus-cpu-simulator.yml`; artifact output `nexus-register-class-ports-t026.json`.
 - Status: implementation committed; validation is pending in the next complete simulator CI run. No class-specific physical port counts are selected yet.
