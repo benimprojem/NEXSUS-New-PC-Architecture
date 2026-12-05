@@ -71,7 +71,7 @@ class WorkspaceTimingT023Tests(unittest.TestCase):
         self.assertFalse(overlapping_store["accepted"])
         self.assertIn("XFER source reservation", overlapping_store["reason"])
         beat2 = m.xfer_step("x1", 2)
-        self.assertTrue(beat2["complete"])
+        self.assertTrue(beat2["source_read_complete"])
         self.assertEqual(beat2["bytes"], 128)
         still_reserved = m.wstore(WS, 0, b"12345678", 2, epoch=1)
         self.assertFalse(still_reserved["accepted"])
@@ -106,7 +106,7 @@ class WorkspaceTimingT023Tests(unittest.TestCase):
         with self.assertRaises(WorkspaceFault):
             m.begin_ws_domain_switch()
         step = m.xfer_step("active", 0)
-        self.assertTrue(step["complete"])
+        self.assertTrue(step["source_read_complete"])
         m.xfer_finish("active")
         m.xfer_wait("active")
         m.begin_ws_domain_switch()
