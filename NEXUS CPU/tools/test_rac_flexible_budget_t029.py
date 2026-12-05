@@ -98,8 +98,16 @@ class FlexibleRACBudgetT029(unittest.TestCase):
     def test_aggregate_limits_are_never_exceeded(self):
         allocator = RACAllocator(read_budget=80, write_budget=64)
         requests = [
-            RACRequest("a", reads=accesses("RA", 0, 50), writes=accesses("RA", 100, 40)),
-            RACRequest("b", reads=accesses("FA", 0, 40), writes=accesses("FA", 100, 30)),
+            RACRequest(
+                "a",
+                reads=accesses("RA", 0, 25) + accesses("FA", 0, 25),
+                writes=accesses("RA", 0, 20) + accesses("FA", 0, 20),
+            ),
+            RACRequest(
+                "b",
+                reads=accesses("DA", 0, 20) + accesses("MA", 0, 5, slots=4),
+                writes=accesses("DA", 0, 10) + accesses("MA", 8, 5, slots=4),
+            ),
         ]
         result = allocator.allocate_cycle(requests)
         self.assertLessEqual(result["read_slots_granted"], 80)
