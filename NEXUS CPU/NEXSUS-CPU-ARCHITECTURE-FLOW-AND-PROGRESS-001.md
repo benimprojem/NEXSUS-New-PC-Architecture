@@ -76,7 +76,7 @@ Minimum Fabric service: **128 B/cycle read + 128 B/cycle write concurrently**, i
 | CodeFlow | C0 64 KiB; CS 8×2 KiB; EB 2×2 KiB | T003/T013 valid |
 | Cache | 8×L1 / 4×L2 / 2×L3 / 1×L4 | T005 valid; behavior contract draft added; line/assoc/write/coherence/ports remain open |
 | Execution | ALU8, Logic8, Compare8, FP64×6, FMA×4, VEC×2, ME512×1 | T006 valid |
-| Register | RA/FA/DA 32×64-bit; MA 32×256-bit; G0/G1 16+16; RAC 80R/64W | T024–T026 VALID; selected NEX-T028 per-bank map RA/FA 2R2W, DA/MA 4R2W under validation |
+| Register | RA/FA/DA 32×64-bit; MA 32×256-bit; G0/G1 16+16; RAC 80R/64W | T024–T026 VALID; NEX-T028 selected per-bank map RA/FA 2R2W, DA/MA 4R2W VALID; T029 shared demand-shaped RAC contract VALID |
 
 ## 6. Workstreams and task ownership
 
@@ -93,8 +93,8 @@ Every task follows: **specification → implementation → independent test → 
 
 ## 7. Ordered plan and current checkpoint
 
-1. **CI/architecture records (P0):** T020/T021 service-contract tests VALID on CI #563; T023 OS/WS timing/protection-epoch model VALID on CI #578; T024 logical 16+16 register-group contract VALID on CI #583. T025 dependency-bearing register trace sweep VALID on CI #594. T026 class-specific RAC port sensitivity VALID on CI #47489260732 (44/44 steps, 143/143 completed rows). Historical T019 results remain retained; its old physical-topology ranking is not a final implementation decision.
-2. **Next: NEX-T027 destination-conflict attribution (P0/P1):** audit the T025 linear-scan trace allocator's dead-result release behavior and distinguish same-destination conflicts caused by test-register reuse from true simultaneous writeback pressure. Add explicit tests for same-cycle destination uniqueness, dependency/liveness preservation and dead-result handling before changing any hardware arbitration model.
+1. **CI/architecture records (P0):** T020/T021 service-contract tests VALID on CI #563; T023 OS/WS timing/protection-epoch model VALID on CI #578; T024 logical 16+16 register-group contract VALID on CI #583. T025 dependency-bearing register trace sweep VALID on CI #594. T026 class-specific RAC port sensitivity VALID on CI #47489260732 (44/44 steps, 143/143 completed rows). T029 demand-shaped shared RAC admission VALID on CI #47495858479 (47/47 steps). Historical T019 results remain retained; its old physical-topology ranking is not a final implementation decision.
+2. **NEX-T027 destination-conflict attribution (P0/P1):** implemented dead-result sink semantics and corrected 13-workload replay; CI #47499078054 is pending. The test explicitly checks live-range reuse and that a deliberately duplicated same-cycle destination still stalls. Mark VALID only after full CI passes. Do not treat prior destination-conflict counters as physical writeback demand until this audit closes.
 3. **RAM capacity/layout (P1):** 8×64-bit bank group = 64 B/cycle capacity unit. Per-core native App/Data paths require eight group-equivalents per RAM system for the eight-core aggregate (512 B/cycle). Fabric additionally requires 128 B/cycle read + 128 B/cycle write concurrently. Physical port mode, bank placement, independent read/write implementation and per-destination service curves remain OPEN.
 4. **Physical register implementation (P1):** selected baseline is 8 sub-banks/class with RA/FA=2R/2W and DA/MA=4R/2W per sub-bank (NEX-T028). T028 validates all 13 canonical traces against this exact map. Physical macro feasibility and production-allocator-quality traces remain follow-up validation.
 5. **OS/WS implementation (P2):** T023 model contract is VALID; physical SRAM timing, RAC arbitration implementation, silicon protection behavior, power and clear timing remain OPEN. Continue workspace bank/port implementation and validation without relabeling model assumptions as physical measurements.
@@ -102,6 +102,6 @@ Every task follows: **specification → implementation → independent test → 
 7. **System Fabric T012 (P2):** packet/task descriptor, address/permission contract, queues, arbitration/QoS, routing, flow control and end-to-end CPU-native/Fabric concurrency remain OPEN. T020/T021 validate only the deterministic service contract.
 8. **Full architecture benchmark (P3):** blocked until P0–P2 foundations above are complete. Then regenerate normalized/native comparisons from one validated revision and publish one consolidated report.
 
-NEX-T028 is the current validation gate for the selected non-uniform port map; NEX-T027's full destination-conflict attribution remains OPEN. Do not reopen completed T023–T026 contracts except when a new test demonstrates a concrete regression or missing invariant.
+NEX-T028 and NEX-T029 are VALID. NEX-T027 sink/alias attribution is implemented and awaiting CI #47499078054. Do not reopen completed T023–T026 contracts except when a new test demonstrates a concrete regression or missing invariant.
 ## 8. Status discipline
 FIXED is an architecture decision, not silicon validation. VALID means the named test passed on a recorded commit. OPEN means implementation, measurement or protocol is incomplete. T020/T021 are VALID for the tested deterministic service model on CI #563; T022 is VALID on CI #567 for the simulator throughput gate. None of these results claim RTL or physical validation.
