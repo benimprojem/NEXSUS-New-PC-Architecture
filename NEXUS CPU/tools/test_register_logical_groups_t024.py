@@ -5,6 +5,34 @@ from register_bank_model import RegisterAccessError, RegisterFile
 
 
 class LogicalRegisterGroupsT024(unittest.TestCase):
+    def test_selected_physical_subbank_mapping(self):
+        # Eight physical sub-banks per class: four in each logical group.
+        for bank in ("RA", "FA", "DA", "MA"):
+            for group in (0, 1):
+                mapped = {
+                    RegisterFile.physical_subbank(index)
+                    for index in range(group * 16, group * 16 + 16)
+                }
+                self.assertEqual(mapped, set(range(group * 4, group * 4 + 4)))
+                for subbank in mapped:
+                    entries = [
+                        index for index in range(group * 16, group * 16 + 16)
+                        if RegisterFile.physical_subbank(index) == subbank
+                    ]
+                    self.assertEqual(len(entries), 4)
+
+    def test_physical_subbank_configuration_validation(self):
+        with self.assertRaisesRegex(RegisterAccessError, "divisor of 16"):
+            RegisterFile.physical_subbank(0, 3)
+
+    def test_grouped_cycle_write_validation_is_atomic(self):
+        rf = RegisterFile()
+        with self.assertRaisesRegex(RegisterAccessError, "does not fit"):
+            rf.access_cycle_grouped(
+                [], [("RA", 1, 123), ("MA", 17, 1 << 256)]
+            )
+        self.assertEqual(rf.read("RA", 1), 0)
+
     def test_group_boundaries_for_every_register_class(self):
         for bank in ("RA", "FA", "DA", "MA"):
             self.assertEqual(RegisterFile.logical_group(0), 0)
