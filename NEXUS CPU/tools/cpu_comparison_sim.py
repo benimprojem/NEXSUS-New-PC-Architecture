@@ -162,6 +162,17 @@ def is_vector_operation(kind: str) -> bool:
     return kind == "VEC" or kind.startswith("VEC_")
 
 
+def register_physical_subbank(register_index: int, bank_count: int) -> int:
+    """Map an index to a sub-bank without merging logical G0 and G1."""
+    if not isinstance(register_index, int) or not 0 <= register_index < 32:
+        raise ValueError(f"register index out of range: {register_index!r}")
+    if not isinstance(bank_count, int) or bank_count < 2 or bank_count % 2:
+        raise ValueError("physical sub-bank count must be an even integer >= 2")
+    banks_per_group = bank_count // 2
+    group = register_index // 16
+    index_in_group = register_index % 16
+    return group * banks_per_group + (index_in_group % banks_per_group)
+
 def rac_operand_footprint(op: Op, profile: CoreProfile) -> Tuple[int, int]:
     """Return this operation's logical RAC read/write slots.
 
@@ -1929,9 +1940,9 @@ def simulate_stream(ops: List[Op], p: CoreProfile) -> dict:
             )
             if subbank_mode:
                 for register_class, count in p.rac_physical_bank_counts.items():
-                    if not isinstance(count, int) or count < 1:
+                    if not isinstance(count, int) or count < 2 or count % 2:
                         raise ValueError(
-                            f"invalid physical RAC bank count for {register_class}: {count!r}"
+                            f"physical RAC bank count for {register_class} must be even and >= 2: {count!r}"
                         )
                 if (p.rac_physical_read_ports_per_bank is None or
                         p.rac_physical_write_ports_per_bank is None):
@@ -1981,7 +1992,7 @@ def simulate_stream(ops: List[Op], p: CoreProfile) -> dict:
                         raise ValueError(
                             f"missing physical RAC sub-bank count for {register_class}"
                         )
-                    return (register_class, register_index % count)
+                    return (register_class, register_physical_subbank(register_index, count))
                 return register_class
             for register_class, register_index, _slots in read_accesses:
                 key = physical_bank_key(register_class, register_index)
