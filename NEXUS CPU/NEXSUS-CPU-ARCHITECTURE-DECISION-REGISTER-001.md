@@ -353,8 +353,9 @@ Completed items are not reopened unless a new test or explicit design change req
 ### 3. Register physical topology
 - [x] NEX-T019 tested 32 configurations (2/4/8/16 sub-banks × four per-bank port candidates × distributed/concentrated patterns); no default topology selected.
 - [x] Inspect and preserve the dedicated sweep JSON artifact (CI #563, artifact ID `15807817615`).
-- [ ] Add compiler/register-allocator-derived traces and realistic mixed workload patterns.
-- [ ] Compare candidate conflict/stall, area, timing and power costs before selecting any physical topology.
+- [x] Add deterministic dependency-bearing workload traces across 13 canonical families, including ME512 and mixed VEC+ME512 memory overlap (NEX-T025, CI #593; test allocator, not production allocator).
+- [x] Compare 2/4/8/16 banks/class and 1R/1W, 2R/1W, 2R/2W, 4R/2W under fixed 80R/64W RAC; model evidence supports 8-bank 2R/2W as the minimum viable baseline, while the mixed ME512 trace needs stronger read service (8-bank 4R/2W or 16-bank 2R/1W both reach 405 cycles).
+- [ ] Decide between 8-bank 4R/2W and 16-bank 2R/1W for heavy mixed workloads; quantify physical macro/port area, timing, power and writeback/operand-collector cost. Physical ports remain OPEN.
 
 ### 4. Cache and workspace timing/ports
 - [x] Cache sharing/capacity groups are defined and tested by T005.
@@ -395,3 +396,12 @@ When a decision changes, append the date, old value, new value, reason, approvin
 - Reason: permit concurrent operand reads and independent destination writeback without forcing all traffic through one undivided logical bank.
 - Scope boundary: this does not change 32 architectural entries, register widths, or global RAC 80R/64W; exact physical SRAM/macros/ports remain open.
 - Affected files: this decision register, NEXSUS-CPU-REGISTER-TRACE-001.md, legacy register-view note, and NEX-T024 tests.
+
+
+### 2026-12-05 — Dependency-bearing physical register trace sweep (NEX-T025)
+
+- Validation: CI #593 passed the complete simulator workflow (43/43 steps); the 13-workload, 208-candidate register trace sweep and 32-case sub-bank sensitivity sweep both passed. Artifact `nexus-cpu-comparison-results` ID `15917719377` preserves the JSON results.
+- Retained reference: 8 physical sub-banks per register class / 4 per logical group. The model supports 2R/2W per bank as the minimum viable mixed-workload baseline; this is not a physical port freeze.
+- New finding: the mixed VEC+ME512 memory-overlap trace has 1195 read-port stalls at 8-bank 2R/2W (437 cycles). Both 8-bank 4R/2W and 16-bank 2R/1W reach 405 cycles without read-port stalls. The two alternatives remain OPEN pending physical cost and per-class port analysis.
+- The separate sub-bank sweep's 142-cycle completion floor prevents cycle-based topology ranking; conflict counters and feasibility are the valid observations. Concentrated destination conflicts remain even with more banks.
+- Scope: deterministic model validation only; no production compiler allocator fidelity or silicon timing/area/power claim.
