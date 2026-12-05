@@ -1,6 +1,6 @@
 # NEX-T028 — Selected Register-Port Baseline
 
-**Status:** Architecture baseline selected; model validation pending  
+**Status:** VALID — full CI #47492863561, 46/46 steps  
 **Decision:** Per physical sub-bank, RA=2R/2W, FA=2R/2W, DA=4R/2W, MA=4R/2W.
 
 ## Fixed test conditions
@@ -22,6 +22,10 @@
 | MA | 4 | 2 |
 
 DA's read capacity equals the maximum read capacity configured in any class. The selected map keeps DA at 4R and every class at 2W.
+
+## Validation results
+
+CI #47492863561 completed all 46 workflow steps successfully (commit `c156c0e53247f83d9acb3c63faab238c7fa44a51`). The artifact `nexus-cpu-comparison-results` (ID `15921637214`) contains all 13 workload rows; every row completed and retired its full logical operation count. The selected map recorded zero physical read-port and write-port stalls in this replay. Destination-conflict counters remain nonzero in several traces and are not interpreted as physical port demand; T027's full attribution remains open. This is a model-contract validation, not silicon validation.
 
 ## Validation gates
 
