@@ -127,7 +127,9 @@ def run_sweep(scale=1):
     return {
         "experiment": "NEX-T026 register-class-specific physical RAC port sensitivity",
         "model_only": True,
-        "architecture_defaults_selected": False,\n        "da_port_constraint": "DA read ports and write ports each equal the maximum configured for RA/FA/DA/MA",\n        "da_is_first_stage_data_staging": True,
+        "architecture_defaults_selected": False,
+        "da_port_constraint": "DA read ports and write ports each equal the maximum configured for RA/FA/DA/MA",
+        "da_is_first_stage_data_staging": True,
         "compiler_allocator_fidelity": False,
         "fixed_bank_count_per_class": BANKS_PER_CLASS,
         "logical_rac_budget_per_core": {"reads": 80, "writes": 64, "slot_bits": 64},
