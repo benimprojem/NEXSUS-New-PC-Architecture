@@ -476,10 +476,22 @@ No new cross-architecture performance ranking is accepted until:
 - Status: **VALID** for the 11-configuration × 13-workload deterministic model sensitivity contract. No class-specific physical port default is selected. The trace allocator is not the production compiler allocator; results do not establish physical SRAM area, power, timing or silicon feasibility.
 
 
-### 3.20 NEX-T027 destination-conflict attribution and trace allocator audit (PLANNED)
+### 3.20 NEX-T027 destination-conflict attribution and trace allocator audit (IMPLEMENTED — initial diagnostic CI #47491300226)
 
 - Trigger: T026's uniform reference records 110,566 aggregate destination-conflict stalls across 13 dependency-bearing traces. These counts may be inflated by test allocator behavior and must not be treated as physical writeback demand yet.
 - Initial code-audit finding: register_workload_trace_sweep_t025.py releases a newly allocated result immediately when its operation has no later consumer. Independent throughput streams can consequently reuse the same architectural destination repeatedly while multiple operations remain eligible for same-cycle issue.
 - Required scope: (1) reproduce same-cycle duplicate destinations with a minimal directed trace; (2) define dead-result/sink semantics separately from committed register writes; (3) preserve dependency edges and overlapping live ranges; (4) assert same-cycle architectural destination uniqueness for committed writes; (5) compare corrected destination-conflict counts and cycles against T026's preserved artifact.
 - No physical writeback queue, port count or arbitration default may be selected until this attribution test passes.
-- Status: PLANNED — implementation and independent review not yet started.
+- Initial diagnostic tests reproduce same-cycle dead-result destination reuse and verify that dependency-live values do not alias. [CI #47491300226](https://github.com/benimprojem/NEXSUS-New-PC-Architecture/actions/runs/47491300226) passed 45/45 workflow steps. This does **not** complete the full attribution task: dead-result sink semantics and corrected T025/T026 replay remain OPEN.
+- Status: IMPLEMENTED — initial diagnostic gate passed; full audit remains OPEN.
+
+
+### 3.21 NEX-T028 selected non-uniform register-port baseline (IMPLEMENTED — CI pending)
+
+- Approved per-physical-sub-bank map: RA=2R/2W, FA=2R/2W, DA=4R/2W, MA=4R/2W. Eight sub-banks per class, four per logical group, G0/G1-preserving mapping.
+- DA read capacity equals the maximum class read capacity (4R); write capacity remains 2W. Global logical RAC remains 80R/64W.
+- Replays the same 13 canonical T025 dependency-bearing workload traces; no logical operations or dependencies are changed. All operations must complete and retire.
+- Implementation: `register_port_baseline_t028.py`; test: `test_register_port_baseline_t028.py`; workflow artifact: `nexus-register-port-baseline-t028.json`.
+- T026 is preserved as the uniform-reference sensitivity study; it is not rewritten or invalidated.
+- Scope: architecture/model baseline validation only. No silicon macro timing, area, power or production allocator claim.
+- Status: IMPLEMENTED — waiting for full CI validation.
