@@ -40,6 +40,8 @@ class WorkspaceTimingT023Tests(unittest.TestCase):
         read = m.wload(WS, 128, 64, 0, epoch=1)
         self.assertTrue(write["accepted"])
         self.assertTrue(read["accepted"])
+        m = WorkspaceTimingModel()
+        m.wstore(WS, 0, b"12345678", 0, epoch=1)
         same_address = m.wload(WS, 0, 64, 0, epoch=1)
         self.assertFalse(same_address["accepted"])
         self.assertIn("hazard", same_address["reason"])
