@@ -314,7 +314,7 @@ Completed items are not reopened unless a new test or explicit design change req
 - [x] NEX-T022 physical-port throughput gate passed full CI #567 (run [47473985189](https://github.com/benimprojem/NEXSUS-New-PC-Architecture/actions/runs/47473985189), 41/41 steps); topology selection remains OPEN.
 - [x] Preserve and inspect the dedicated T019 JSON artifact from CI #563 (artifact ID `15807817615`); 32 cases, 24 rounds, 168 ops/case. No topology is ranked because all completed cases report 142 cycles / IPC 1.183.
 - [x] Refresh this register, Test Registry, memory-path naming reference and workspace naming reference with the verified artifact and canonical OS/WS symbols.
-- [ ] Add compiler/register-allocator-derived traces and a throughput-sensitive mixed workload; T022 remains the gate before physical topology selection.
+- [ ] Add compiler/register-allocator-derived traces and a throughput-sensitive mixed workload; T022 passed, but T019 still does not rank topologies and no physical default is selected.
 
 ### 2. RAM service contract — CPU-native plus Fabric clients
 - [x] CPU has direct/native App RAM and Data RAM paths; CPU requests do not traverse System Fabric.
