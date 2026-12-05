@@ -63,7 +63,7 @@ These tests are designed from the architecture contract upward. Implement them i
 | NEX-T026 | Register-class-specific physical RAC port sensitivity | 11 DA-constrained class-port configurations × 13 dependency-bearing workloads = 143 cases | VALID — CI #47489260732 |
 | NEX-T027 | Destination-alias attribution | Diagnose dead-result destination reuse; full sink semantics and corrected replay remain OPEN | IMPLEMENTED — initial diagnostic CI #47491300226; full audit OPEN |
 | NEX-T028 | Selected non-uniform physical register-port baseline | Validate RA/FA=2R/2W and DA/MA=4R/2W across all 13 workloads | VALID — CI #47492863561 |
-| NEX-T029 | Demand-shaped shared RAC allocation | Prove 4R/4W, 2R/8W, no fixed quotas, borrowable idle capacity, 80R/64W aggregate ceilings and physical sub-bank limits | IMPLEMENTED — CI pending |
+| NEX-T029 | Demand-shaped shared RAC allocation | Prove 4R/4W, 2R/8W, no fixed quotas, borrowable idle capacity, 80R/64W aggregate ceilings and physical sub-bank limits | VALID — CI #47495858479 (47/47) |
 
 
 ### 3.1 NEX-T001 implementation record
@@ -510,3 +510,11 @@ No new cross-architecture performance ranking is accepted until:
 - Test: NEXUS CPU/tools/test_rac_flexible_budget_t029.py; workflow runs it after T028.
 - Validation: [CI #47495858479](https://github.com/benimprojem/NEXSUS-New-PC-Architecture/actions/runs/47495858479), commit `7f581c66532ff09ea776a9893cb884f38b039cea`; full simulator workflow passed 47/47 steps, including all NEX-T029 directed demand-shape, cross-domain sharing, physical sub-bank accounting and aggregate-ceiling assertions.
 - Status: **VALID** for the deterministic shared-RAC admission contract. No change to the selected port map or 80R/64W ceiling; no silicon-level claim.
+
+
+### 3.29 NEX-T029 demand-shaped shared RAC allocation
+
+- Test file: `NEXUS CPU/tools/test_rac_flexible_budget_t029.py`
+- Contract: global 80R/64W is an aggregate logical envelope, not fixed class quotas. Ready instruction footprints receive atomic demand-shaped grants; unused capacity is borrowable. Physical per-sub-bank port limits remain independently enforced.
+- Validation: **VALID** on [CI #47495858479](https://github.com/benimprojem/NEXSUS-New-PC-Architecture/actions/runs/47495858479), commit `7f581c66532ff09ea776a9893cb884f38b039cea`; full workflow passed 47/47 steps.
+- T027 sink-model follow-up is separate and currently under CI; T029 validation is not affected by that later trace allocator change.
