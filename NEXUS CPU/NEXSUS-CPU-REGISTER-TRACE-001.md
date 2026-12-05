@@ -108,7 +108,7 @@ CI #47489260732 (commit `ebf200972a4a7ba07204c5b939828039f12d1299`) passed the c
 - T012 System Fabric remains separate.
 
 
-## 8. Selected non-uniform port baseline (NEX-T028 — VALIDATION PENDING)
+## 8. Selected non-uniform port baseline (NEX-T028 — VALID, CI #47492863561)
 
 The approved baseline is applied per physical sub-bank:
 
@@ -122,6 +122,15 @@ The approved baseline is applied per physical sub-bank:
 - 8 physical sub-banks per class; 4 per logical group; G0/G1 mapping unchanged.
 - Global logical RAC remains 80R/64W; it is not multiplied by the physical port counts.
 - DA read ports equal the maximum configured read capacity among RA/FA/DA/MA. All classes retain 2 write ports.
-- NEX-T028 replays all 13 T025 dependency-bearing workloads with this exact map and requires full retirement.
+- NEX-T028 replays all 13 T025 dependency-bearing workloads with this exact map; all 13 completed and fully retired in CI #47492863561 (46/46 steps). The artifact records zero physical read/write port stalls; destination-conflict interpretation remains under T027 and is not treated as port demand.
 - T026 remains the historical uniform-reference sensitivity experiment; its results are not rewritten to match the new baseline.
 - This selection does not claim SRAM macro feasibility, silicon timing, area, power or production compiler allocator fidelity.
+
+
+## 9. Demand-shaped RAC allocation (NEX-T029)
+
+The 80R/64W values are the **maximum aggregate logical service envelope per core per cycle**, not fixed per-class or per-region allotments. The allocator grants complete instruction footprints according to ready demand and age. Capacity unused by one class/region is immediately available to another; no class receives a reserved slice or fixed minimum quota.
+
+Valid logical request shapes include 4R/4W and 2R/8W. Their physical feasibility is checked independently against the selected sub-bank limits: RA/FA=2R/2W and DA/MA=4R/2W per physical sub-bank. For example, 4R/4W requires at least two RA/FA sub-banks at 2R/2W; 2R/8W can be spread over four sub-banks at 2W each. A logical request cannot bypass a hot sub-bank's limit simply because aggregate RAC slots remain available.
+
+NEX-T029 adds directed tests for both shapes, cross-class demand filling the entire 80R/64W envelope without fixed quotas, a vector/data-heavy region consuming 70R/60W while respecting the selected per-sub-bank limits, and aggregate ceiling enforcement. This is an admission-contract test; it does not change the 80R/64W ceiling or the selected physical port map.
