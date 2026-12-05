@@ -31,9 +31,9 @@ Every instruction reserves all source reads and destination writes atomically. G
 
 ## 3. Physical sub-bank baseline
 
-Selected starting topology: **4 physical sub-banks per logical group, 8 per architectural register class, 32 total across RA/FA/DA/MA**. Each physical sub-bank holds four entries from its group. The deterministic baseline mapping is `group × 4 + (index_within_group mod 4)`.
+Selected topology: **4 physical sub-banks per logical group, 8 per architectural register class, 32 total across RA/FA/DA/MA**. Each physical sub-bank holds four entries from its group. The deterministic baseline mapping is `group × 4 + (index_within_group mod 4)`.
 
-This count is a physical organization baseline, not a per-bank port-count decision. Port replication, read/write ports, operand collection and arbitration must be swept independently. The 80R/64W RAC remains a global logical admission budget.
+**Selected per-sub-bank port baseline (NEX-T028):** RA=2R/2W, FA=2R/2W, DA=4R/2W, MA=4R/2W. Each physical sub-bank in the class receives the stated independent read/write port count. DA read capacity tracks the maximum configured class read capacity (4R); write capacity remains 2W. The 80R/64W RAC remains a global logical admission budget, dynamically shared across classes. This is the architecture/model baseline; physical macro implementation, timing, area and power remain unvalidated.
 
 ## 4. Workload-derived traces
 
@@ -59,7 +59,7 @@ First validate logical semantics with directed tests:
 6. verify RA/FA/DA/MA isolation and RB/RC/RD aliasing.
 7. verify FP128 and MA/ME512 multi-entry footprints crossing or occupying group boundaries.
 
-Then replay the same workload-derived traces against physical candidates (2/4/8/16 sub-banks per register class, equivalent to 1/2/4/8 per logical group; 8 per class / 4 per group is the selected baseline) and documented per-bank port candidates while holding issue width, execution latency, RAC 80R/64W, core count and logical work fixed. The current CI extension includes 13 workload families × 4 bank counts × 4 port configurations = 208 candidates. Report completed operations, cycles/IPC, per-class/per-group/per-bank stalls, destination conflicts, infeasible footprints, trace coverage and allocation assumptions.
+Then replay the same workload-derived traces against physical candidates (2/4/8/16 sub-banks per register class, equivalent to 1/2/4/8 per logical group; 8 per class / 4 per group is the selected topology) and documented per-bank port candidates while holding issue width, execution latency, RAC 80R/64W, core count and logical work fixed. The currently selected port map is RA/FA=2R/2W and DA/MA=4R/2W per sub-bank. The current CI extension includes 13 workload families × 4 bank counts × 4 port configurations = 208 candidates. Report completed operations, cycles/IPC, per-class/per-group/per-bank stalls, destination conflicts, infeasible footprints, trace coverage and allocation assumptions.
 
 A physical candidate may be ranked only if dependency-bearing workload-derived traces produce measurable differences and all completed candidates retire the same logical work. Preserve G0/G1 separation in physical mapping: `bank = group * (bank_count_per_class / 2) + (index_within_group mod (bank_count_per_class / 2))`. A physical bank count is even; 8 per class means 4 sub-banks per logical group. If they tie, report no ranking and identify the remaining bottleneck. Never use physical sub-bank sweeps to reopen the fixed 16+16 logical partition.
 
@@ -78,7 +78,7 @@ CI #593 extended the same sweep to 13 workload families and 208 candidates. The 
 - `vec_me512_memory_overlap`: 8 banks/class + 2R/2W completes in 437 cycles and incurs 1195 read-port stalls. 8 banks + 4R/2W and 16 banks + 2R/1W both complete in 405 cycles with zero read-port stalls. This is the clearest evidence that 2R per bank is not enough for the heaviest mixed workload under the current 8-bank mapping.
 - The separate 32-case sub-bank topology sweep has a 142-cycle completion floor for all completed candidates. Its cycle values cannot rank topologies. Use feasibility, issue peak and conflict counters instead. Under distributed access, 8-bank 2R/2W records 9 read stalls, 0 write stalls and 1 destination conflict; 8-bank 4R/2W removes read stalls. Concentrated patterns still show destination-conflict pressure, so increasing bank count alone cannot replace destination/writeback arbitration.
 
-**Current topology conclusion:** retain 8 physical sub-banks per class / 4 per logical group as the reference organization and 2R/2W per bank as the minimum viable mixed-workload baseline, not as a final physical port freeze. The heaviest mixed VEC+ME512 workload motivates a follow-up comparison of (A) 8 banks/class at 4R/2W and (B) 16 banks/class at 2R/1W. Compare port/macro cost, per-class demand, issue throughput and conflict counters before selecting. Do not claim that either model configuration is a physical implementation recommendation.
+**Current topology conclusion:** retain 8 physical sub-banks per class / 4 per logical group and the NEX-T028 non-uniform per-sub-bank map (RA/FA=2R/2W, DA/MA=4R/2W) as the selected architecture/model baseline. The heaviest mixed VEC+ME512 workload motivates a follow-up comparison of (A) 8 banks/class at 4R/2W and (B) 16 banks/class at 2R/1W. Compare port/macro cost, per-class demand, issue throughput and conflict counters before selecting. Do not claim that either model configuration is a physical implementation recommendation.
 
 The explicit 512-bit footprint guard passed in CI #594: each ME512 source/result is verified as two adjacent MA entries, each contributing four 64-bit slots, for eight RAC slots total. These are deterministic simulator observations, not silicon timing or a final port/macro selection.
 
@@ -106,3 +106,22 @@ CI #47489260732 (commit `ebf200972a4a7ba07204c5b939828039f12d1299`) passed the c
 - No fixed number of extra same-group physical ports.
 - No compiler-quality claim until traces originate from the real allocator.
 - T012 System Fabric remains separate.
+
+
+## 8. Selected non-uniform port baseline (NEX-T028 — VALIDATION PENDING)
+
+The approved baseline is applied per physical sub-bank:
+
+| Class | Read ports | Write ports |
+|---|---:|---:|
+| RA | 2 | 2 |
+| FA | 2 | 2 |
+| DA | 4 | 2 |
+| MA | 4 | 2 |
+
+- 8 physical sub-banks per class; 4 per logical group; G0/G1 mapping unchanged.
+- Global logical RAC remains 80R/64W; it is not multiplied by the physical port counts.
+- DA read ports equal the maximum configured read capacity among RA/FA/DA/MA. All classes retain 2 write ports.
+- NEX-T028 replays all 13 T025 dependency-bearing workloads with this exact map and requires full retirement.
+- T026 remains the historical uniform-reference sensitivity experiment; its results are not rewritten to match the new baseline.
+- This selection does not claim SRAM macro feasibility, silicon timing, area, power or production compiler allocator fidelity.
