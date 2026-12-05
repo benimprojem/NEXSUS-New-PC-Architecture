@@ -502,10 +502,11 @@ No new cross-architecture performance ranking is accepted until:
 - Status: VALID for deterministic model coverage and selected-baseline contract only; no silicon validation.
 
 
-### 3.22 NEX-T029 demand-shaped shared RAC allocation (IMPLEMENTED — CI pending)
+### 3.22 NEX-T029 demand-shaped shared RAC allocation (VALID — CI #47495858479)
 
 - Clarifies the existing dynamic shared allocator contract: 80R/64W is an aggregate maximum envelope, not a fixed per-class or per-region quota. Ready instruction footprints compete for the shared pool; idle capacity is borrowable.
 - Directed patterns: 4R/4W and 2R/8W grants; a mixed workload fills exactly 80R/64W across active domains; a vector/data-heavy request consumes 70R/60W while spreading accesses across physical sub-banks within the selected per-bank limits; aggregate ceilings are asserted.
 - Physical limits remain separate: RA/FA=2R/2W and DA/MA=4R/2W per sub-bank. A logical grant cannot override a sub-bank conflict.
 - Test: NEXUS CPU/tools/test_rac_flexible_budget_t029.py; workflow runs it after T028.
-- Status: IMPLEMENTED — awaiting CI. No change to the selected port map or 80R/64W ceiling.
+- Validation: [CI #47495858479](https://github.com/benimprojem/NEXSUS-New-PC-Architecture/actions/runs/47495858479), commit `7f581c66532ff09ea776a9893cb884f38b039cea`; full simulator workflow passed 47/47 steps, including all NEX-T029 directed demand-shape, cross-domain sharing, physical sub-bank accounting and aggregate-ceiling assertions.
+- Status: **VALID** for the deterministic shared-RAC admission contract. No change to the selected port map or 80R/64W ceiling; no silicon-level claim.
