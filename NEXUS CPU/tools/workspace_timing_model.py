@@ -84,9 +84,9 @@ class WorkspaceTimingModel:
         if self.rac_cycle != cycle:
             self.rac_cycle = cycle
             self.rac_reads = self.rac_writes = 0
-        for workspace in (OS, WS):
-            self.read_used[workspace].pop(cycle, None)
-            self.write_used[workspace].pop(cycle, None)
+            for workspace in (OS, WS):
+                self.read_used[workspace].pop(cycle, None)
+                self.write_used[workspace].pop(cycle, None)
 
     def _ports_available(self, workspace, lanes, direction, cycle):
         used = self.read_used[workspace].get(cycle, set())
