@@ -16,10 +16,12 @@ def build_workload(pattern: str, count: int = 256):
         elif pattern == "concentrated":
             reads = (("RA", 0, 1), ("RA", 8, 1))
             destination = (seq % 4) * 8
-        elif pattern == "write_concentrated":
-            # Spread reads so they cannot mask write-port contention.
-            reads = (("RA", seq % 8, 1), ("RA", (seq + 1) % 8 + 8, 1))
-            destination = 0
+        elif pattern in ("write_distributed", "write_concentrated"):
+            # Keep architectural destinations unique within the active window.
+            # Concentrated mode maps all RA entries to one physical bank;
+            # distributed mode maps them across eight banks.
+            reads = (("FA", seq % 8, 1), ("FA", (seq + 1) % 8 + 8, 1))
+            destination = seq % 32
         else:
             raise ValueError("unknown pattern")
         ops.append(SIM.Op(
@@ -38,6 +40,8 @@ def run_case(pattern: str):
     profile.scheduler_entries = 256
     profile.rob = 512
     profile.rac_physical_bank_counts = {name: 8 for name in ("RA", "FA", "DA", "MA")}
+    if pattern == "write_concentrated":
+        profile.rac_physical_bank_counts["RA"] = 1
     profile.rac_physical_read_ports_per_bank = {name: 2 for name in ("RA", "FA", "DA", "MA")}
     profile.rac_physical_write_ports_per_bank = {name: 1 for name in ("RA", "FA", "DA", "MA")}
     return SIM.simulate_stream(build_workload(pattern), profile)
@@ -58,7 +62,7 @@ class RegisterPortEffectiveThroughputT022Tests(unittest.TestCase):
         )
 
     def test_write_port_conflicts_reduce_throughput(self):
-        distributed = run_case("distributed")
+        distributed = run_case("write_distributed")
         concentrated = run_case("write_concentrated")
         for result in (distributed, concentrated):
             self.assertTrue(result["completed"])
