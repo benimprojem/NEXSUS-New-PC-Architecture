@@ -16,6 +16,10 @@ def build_workload(pattern: str, count: int = 256):
         elif pattern == "concentrated":
             reads = (("RA", 0, 1), ("RA", 8, 1))
             destination = (seq % 4) * 8
+        elif pattern == "write_concentrated":
+            # Spread reads so they cannot mask write-port contention.
+            reads = (("RA", seq % 8, 1), ("RA", (seq + 1) % 8 + 8, 1))
+            destination = 0
         else:
             raise ValueError("unknown pattern")
         ops.append(SIM.Op(
@@ -40,26 +44,27 @@ def run_case(pattern: str):
 
 
 class RegisterPortEffectiveThroughputT022Tests(unittest.TestCase):
-    def test_concentrated_port_conflicts_reduce_throughput(self):
+    def test_read_port_conflicts_reduce_throughput(self):
         distributed = run_case("distributed")
         concentrated = run_case("concentrated")
-
         for result in (distributed, concentrated):
             self.assertTrue(result["completed"])
             self.assertEqual(result["retired_ops"], 256)
-
-        self.assertGreater(
-            concentrated["cycles"], distributed["cycles"],
-            "same-bank port contention must extend completion time",
-        )
-        self.assertLess(
-            concentrated["ipc"], distributed["ipc"],
-            "same-bank port contention must reduce effective IPC",
-        )
+        self.assertGreater(concentrated["cycles"], distributed["cycles"])
+        self.assertLess(concentrated["ipc"], distributed["ipc"])
         self.assertGreater(
             concentrated["stall_counters"]["rac_physical_read_port_blocked_op_cycles"],
             distributed["stall_counters"]["rac_physical_read_port_blocked_op_cycles"],
         )
+
+    def test_write_port_conflicts_reduce_throughput(self):
+        distributed = run_case("distributed")
+        concentrated = run_case("write_concentrated")
+        for result in (distributed, concentrated):
+            self.assertTrue(result["completed"])
+            self.assertEqual(result["retired_ops"], 256)
+        self.assertGreater(concentrated["cycles"], distributed["cycles"])
+        self.assertLess(concentrated["ipc"], distributed["ipc"])
         self.assertGreater(
             concentrated["stall_counters"]["rac_physical_write_port_blocked_op_cycles"],
             distributed["stall_counters"]["rac_physical_write_port_blocked_op_cycles"],
