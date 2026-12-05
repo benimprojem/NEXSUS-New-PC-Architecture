@@ -44,6 +44,7 @@ class RegisterClassPortSweepT026(unittest.TestCase):
             "reads": 80, "writes": 64, "slot_bits": 64
         })
         self.assertTrue(data["da_is_first_stage_data_staging"])
+        self.assertEqual(data["da_port_constraint"], "DA read ports and write ports each equal the maximum configured for RA/FA/DA/MA")
         for row in data["results"]:
             self.assertEqual(row["bank_count_per_class"], 8)
             ports = row["ports_per_bank"]
