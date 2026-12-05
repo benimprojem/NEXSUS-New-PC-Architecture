@@ -765,6 +765,10 @@ jobs:
                   assert row["completed"] and row["retired_ops"] == row["logical_ops"]
           print("PASS: 143 DA-constrained class-specific RAC port cases; 8 banks/class and 80R/64W held fixed.")
           PY
+      - name: Run NEX-T027 register trace destination-alias audit
+        run: |
+          python -m py_compile "NEXUS CPU/tools/test_register_trace_destination_alias_t027.py"
+          (cd "NEXUS CPU/tools" && python test_register_trace_destination_alias_t027.py)
       - name: Upload comparison and CS sweep results
         if: always()
         uses: actions/upload-artifact@v4
