@@ -18,20 +18,30 @@ class FlexibleRACBudgetT029(unittest.TestCase):
         allocator = RACAllocator()
         four_four = RACRequest(
             "region-4r4w",
-            reads=accesses("RA", 0, 4),
-            writes=accesses("RA", 8, 4),
+            reads=(("RA_B0", 0, 1), ("RA_B0", 1, 1),
+                   ("RA_B1", 0, 1), ("RA_B1", 1, 1)),
+            writes=(("RA_B0", 8, 1), ("RA_B0", 9, 1),
+                    ("RA_B1", 8, 1), ("RA_B1", 9, 1)),
         )
-        result = allocator.allocate_cycle([four_four])
+        result = allocator.allocate_cycle(
+            [four_four],
+            physical_read_ports={"RA_B0": 2, "RA_B1": 2},
+            physical_write_ports={"RA_B0": 2, "RA_B1": 2},
+        )
         self.assertEqual(result["accepted"], ["region-4r4w"])
         self.assertEqual(result["read_slots_granted"], 4)
         self.assertEqual(result["write_slots_granted"], 4)
 
         eight_two = RACRequest(
             "region-2r8w",
-            reads=accesses("DA", 0, 2),
-            writes=accesses("DA", 8, 8),
+            reads=(("DA_B0", 0, 1), ("DA_B0", 1, 1)),
+            writes=tuple((f"DA_B{i}", 8, 1) for i in range(8)),
         )
-        result = allocator.allocate_cycle([eight_two])
+        result = allocator.allocate_cycle(
+            [eight_two],
+            physical_read_ports={"DA_B0": 4},
+            physical_write_ports={f"DA_B{i}": 2 for i in range(8)},
+        )
         self.assertEqual(result["accepted"], ["region-2r8w"])
         self.assertEqual(result["read_slots_granted"], 2)
         self.assertEqual(result["write_slots_granted"], 8)
