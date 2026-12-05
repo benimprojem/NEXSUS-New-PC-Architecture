@@ -73,8 +73,14 @@ class WorkspaceTimingT023Tests(unittest.TestCase):
         beat2 = m.xfer_step("x1", 2)
         self.assertTrue(beat2["complete"])
         self.assertEqual(beat2["bytes"], 128)
+        still_reserved = m.wstore(WS, 0, b"12345678", 2, epoch=1)
+        self.assertFalse(still_reserved["accepted"])
+        m.xfer_finish("x1")
+        released = m.wstore(WS, 0, b"12345678", 3, epoch=1)
+        self.assertTrue(released["accepted"])
+        m.xfer_wait("x1")
         with self.assertRaises(WorkspaceFault):
-            m.xfer_step("x1", 3)
+            m.xfer_step("x1", 4)
 
     def test_ws_domain_switch_revokes_then_clears_64_rows(self):
         m = WorkspaceTimingModel()
@@ -101,6 +107,8 @@ class WorkspaceTimingT023Tests(unittest.TestCase):
             m.begin_ws_domain_switch()
         step = m.xfer_step("active", 0)
         self.assertTrue(step["complete"])
+        m.xfer_finish("active")
+        m.xfer_wait("active")
         m.begin_ws_domain_switch()
         self.assertTrue(m.ws_switch_pending)
 
