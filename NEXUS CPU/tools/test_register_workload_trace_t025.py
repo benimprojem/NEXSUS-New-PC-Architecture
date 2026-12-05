@@ -44,6 +44,18 @@ class RegisterWorkloadTraceT025(unittest.TestCase):
                 for bank, index, _slots in (op.rac_write_accesses or ()):
                     class_groups[bank].add(index // 16)
         self.assertGreater(dependency_total, 0)
+        # ME512 traces must exercise the MA register class, including the
+        # 512-bit operand footprint and dependent accumulator paths.
+        for name in ("me512_matrix", "me512_independent_throughput",
+                     "me512_dependency_chain", "vec_me512_memory_overlap"):
+            trace, summary = build_dependency_trace(workloads[name])
+            self.assertTrue(any(
+                access[0] == "MA"
+                for op in trace
+                for access in (op.rac_read_accesses or ()) + (op.rac_write_accesses or ())
+            ), name)
+        self.assertTrue(any(op.rac_read_accesses for op in build_dependency_trace(
+            workloads["me512_dependency_chain"])[0]))
         self.assertEqual(class_groups["RA"], {0, 1})
         self.assertEqual(class_groups["FA"], {0, 1})
         self.assertEqual(class_groups["DA"], {0, 1})
