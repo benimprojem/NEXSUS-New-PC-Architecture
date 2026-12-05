@@ -436,5 +436,6 @@ No new cross-architecture performance ranking is accepted until:
 - Selected cycle-model baseline: OS and WS are separate 8 KiB arrays, each 16 banks × 512 B, 1R+1W per bank; 1-cycle bank access latency; 80R/64W logical RAC; 64-cycle full WS clear using all bank write ports.
 - XFER uses separate transfer-engine logical accounting but shares the selected workspace's physical read ports with WLOAD; overlapping WSTORE is blocked by the source-range reservation.
 - Implementation: `NEXUS CPU/tools/workspace_timing_model.py` and `test_workspace_timing_t023.py`; CI workflow includes compile and regression execution.
-- Current validation: [CI run #47474698496 / workflow run #572](https://github.com/benimprojem/NEXSUS-New-PC-Architecture/actions/runs/47474698496), commit `0191738d6115b6dc8f9ca07e9d9860aae3a69b14`; compile passed, numbered/regression/full workflow still running.
+- CI #572 (run `47474698496`) compiled and passed numbered tests but failed three T023 assertions: the model cleared same-cycle bank reservations on every API call. The per-cycle reset was corrected so reservations persist for the whole cycle.
+- Current validation: [CI run #47474915148 / workflow run #578](https://github.com/benimprojem/NEXSUS-New-PC-Architecture/actions/runs/47474915148), commit `e1385cf9261eda828d1ed0a8ca9bf466ff49e693`; compile passed, full workflow is in progress.
 - Status: **IMPLEMENTED — CI pending**. The 1-cycle access and 64-cycle clear values are model assumptions, not measured SRAM timing.
