@@ -52,13 +52,14 @@ These tests are designed from the architecture contract upward. Implement them i
 | NEX-T015 | Dynamic RAC admission and distributed writeback | Shared 80R/64W logical pool, atomic reservations, age-prioritized work-conserving selection, physical bank conflicts, same-destination write rejection and parallel writes to distinct banks | VALID |
 | NEX-T016 | Cycle-level RAC and 16-wide issue integration | Proves 16 backend issues/cycle when front-end/RAC permit it; mixed 16-op issue window exceeds 80R demand, so simulator caps reads at 80, reports RAC stalls, preserves all operations and stays within 64W | VALID |
 | NEX-T017 | Cycle-level physical register-bank ports | Explicit RA/FA/DA/MA operand identities enforce configurable per-bank read/write ports; different banks proceed in parallel, same-bank port conflicts retry, same-cycle duplicate destinations serialize, and missing identity is rejected when physical-port mode is enabled | VALID |
-| NEX-T018 | Physical register sub-bank mapping | Configurable bank count per RA/FA/DA/MA class; register index maps deterministically by index modulo bank count; per-sub-bank read/write limits, collisions, parallelism and MA512 paired-entry accesses are tested without freezing a default topology | VALID |
-| NEX-T019 | Physical register sub-bank topology sensitivity | Sweep 2/4/8/16 sub-banks and 1R/1W, 2R/1W, 2R/2W and 4R/2W per-bank candidates under distributed and concentrated register-access mixes; reject impossible single-instruction port footprints immediately; select no default topology | VALID |
+| NEX-T018 | Physical register sub-bank mapping | Historical index-modulo mapping; superseded because it does not preserve the fixed G0/G1 logical-group boundary | INVALIDATED — retained historically; corrected mapping covered by NEX-T025 |
+| NEX-T019 | Physical register sub-bank topology sensitivity | Historical sweep used index-modulo mapping and synthetic access patterns; it does not preserve G0/G1 isolation | INVALIDATED for new logical-group architecture; historical results retained |
 | NEX-T020 | Concurrent CPU-native and System Fabric RAM service | CPU direct App/Data RAM access progresses concurrently with GPU/other node requests routed by Fabric to RAM controllers; CPU is not a payload relay; independent App/Data progress, descriptor bounds and local backpressure are explicit; bank-group layout is not prescribed | VALID — CI #563, model/service-contract scope |
 | NEX-T021 | System Fabric minimum bandwidth and multi-node distribution | At least 128 B/cycle read and 128 B/cycle write simultaneously; multiple destination nodes receive concurrent read traffic; independent read/write service, fairness, no CPU-native bandwidth deduction and no starvation | VALID — CI #563, model/service-contract scope |
 | NEX-T022 | Register-port contention must affect effective throughput | A controlled dependency-light workload demonstrates that increasing same-bank read/write port conflicts changes issue/retirement cycles or throughput; report cycles, IPC, blocked-op counters and operation-count invariants; do not select physical topology until this model-validity gate passes | VALID — CI #567 |
 | NEX-T023 | OS/WS cycle timing, transfer arbitration and protection-domain reinitialization | Verify selected 16×512 B per-array 1R+1W model, 1-cycle access baseline, 80R/64W RAC atomic admission, XFER/WLOAD/WSTORE bank interactions, 64-cycle WS clear, epoch revocation and stale-request rejection | VALID — full CI #578 |
-| NEX-T024 | 16+16 logical register-group semantics and workload-derived trace sensitivity | Verify independent G0=0–15/G1=16–31 read/write paths for RA/FA/DA/MA, cross-group simultaneous read/write, distinct dual-write, alias and wide-operand rules; then replay dependency-bearing workloads across physical candidates without changing the fixed logical split | IMPLEMENTED — CI pending |
+| NEX-T024 | 16+16 logical register-group semantics | Verify independent G0=0–15/G1=16–31 read/write paths for RA/FA/DA/MA, cross-group simultaneous read/write, distinct dual-write, alias and wide-operand rules | VALID — CI #583 |
+| NEX-T025 | Dependency-bearing register workload trace and physical sub-bank sensitivity | Build register identities from canonical dependency-bearing CPU workloads with live-range overlap preserved; preserve G0/G1 in physical mapping; compare 2/4/8/16 sub-banks per class and per-bank port candidates at fixed 80R/64W; preserve logical operation counts | IMPLEMENTED — CI pending |
 
 
 ### 3.1 NEX-T001 implementation record
@@ -431,12 +432,12 @@ No new cross-architecture performance ranking is accepted until:
 - If this gate fails, fix the simulator accounting/scheduling model before rerunning or interpreting topology sweeps. Keep the architecture topology OPEN.
 
 
-### 3.17 NEX-T024 fixed 16+16 logical register-group contract (IMPLEMENTED — CI pending)
+### 3.17 NEX-T024 fixed 16+16 logical register-group contract (VALID — CI #583)
 
 - Each of RA, FA, DA and MA is split into G0=entries 0–15 and G1=entries 16–31.
 - Added grouped cycle-access semantics and directed tests for cross-group read/write in both directions, distinct dual-write, independent reads, same-destination rejection, and class-wide group mapping.
 - One read + one write per group is the directed logical baseline only; it is not a physical SRAM port count. Additional same-group demand remains governed by the shared 80R/64W RAC and physical implementation.
-- CI validation is pending. Workload-derived traces and physical sub-bank sensitivity remain subsequent T024 work.
+- Validation: [CI #583](https://github.com/benimprojem/NEXSUS-New-PC-Architecture/actions/runs/47478145497) passed on the implementation commit. T024 is VALID for logical group semantics only; dependency-bearing trace sensitivity is tracked separately as NEX-T025.
 
 ### 3.16 NEX-T023 OS/WS cycle timing and protection epoch
 
@@ -447,3 +448,12 @@ No new cross-architecture performance ranking is accepted until:
 - CI #572 (run `47474698496`) compiled and passed numbered tests but failed three T023 assertions: the model cleared same-cycle bank reservations on every API call. The per-cycle reset was corrected so reservations persist for the whole cycle.
 - Final validation: [CI run #47474915148 / workflow run #578](https://github.com/benimprojem/NEXSUS-New-PC-Architecture/actions/runs/47474915148), commit `e1385cf9261eda828d1ed0a8ca9bf466ff49e693`; the complete simulator workflow succeeded. All steps passed, including compile, numbered architecture contracts, regression, comparison smoke test, all architecture sensitivity sweeps, register sub-bank sweep and artifact upload.
 - Status: **VALID** within the cycle-model and protection-epoch contract scope. The 1-cycle access and 64-cycle clear values remain model assumptions, not measured SRAM timing. Physical OS/WS SRAM timing, RAC arbitration implementation and silicon protection behavior remain OPEN.
+
+
+### 3.18 NEX-T025 dependency-bearing register workload trace sensitivity (IMPLEMENTED — CI pending)
+
+- Canonical source: `build_composite_workload(scale=1)` from `cpu_comparison_sim.py`; traces cover scalar/control, pointer graph, numeric tile, streaming, parallel tasks, integer, FP, FMA dependency and vector workloads.
+- The trace builder preserves operation IDs and dependency edges, allocates architectural register identities using deterministic linear-scan allocation, and retains overlapping live ranges. It is a test allocator, not production compiler allocator; traces fail if the 32-entry bank capacity cannot hold the live set.
+- Physical mapping preserves the fixed logical split: `bank = group × (bank_count_per_class / 2) + (index_within_group mod (bank_count_per_class / 2))`. Counts 2/4/8/16 per class correspond to 1/2/4/8 sub-banks per logical group.
+- Fixed across candidates: one-core workload stream, 16-wide backend issue setting, 80R/64W logical RAC, operation/dependency graph and workload scale. Per-bank port candidates: 1R/1W, 2R/1W, 2R/2W, 4R/2W.
+- Test and workflow integration added. CI validation pending; no topology ranking or silicon claim until CI passes and completed candidates preserve identical logical work.
