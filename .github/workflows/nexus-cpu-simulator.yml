@@ -741,6 +741,26 @@ jobs:
           print("PASS: 32 register sub-bank candidates evaluated; no physical default selected.")
           PY
 
+      - name: Run NEX-T026 register-class-specific RAC port sensitivity sweep
+        run: |
+          python -m py_compile "NEXUS CPU/tools/register_class_port_sweep_t026.py"
+          python -m py_compile "NEXUS CPU/tools/test_register_class_port_sweep_t026.py"
+          (cd "NEXUS CPU/tools" && python test_register_class_port_sweep_t026.py)
+          python "NEXUS CPU/tools/register_class_port_sweep_t026.py" --json > /tmp/nexus-register-class-ports-t026.json
+          python - <<'PY'
+          import json
+          data = json.load(open("/tmp/nexus-register-class-ports-t026.json", encoding="utf-8"))
+          assert data["configuration_count"] == 13
+          assert data["workload_count"] == 13
+          assert data["result_count"] == 169
+          assert data["architecture_defaults_selected"] is False
+          assert data["fixed_bank_count_per_class"] == 8
+          assert all(row["status"] in {"completed", "infeasible"} for row in data["results"])
+          for row in data["results"]:
+              if row["status"] == "completed":
+                  assert row["completed"] and row["retired_ops"] == row["logical_ops"]
+          print("PASS: 169 class-specific RAC port cases; 8 banks/class and 80R/64W held fixed.")
+          PY
       - name: Upload comparison and CS sweep results
         if: always()
         uses: actions/upload-artifact@v4
@@ -772,4 +792,5 @@ jobs:
             /tmp/nexus-app-ram-multicore-fairness.json
             /tmp/nexus-register-subbank-topology.json
             /tmp/nexus-register-workload-trace-t025.json
+            /tmp/nexus-register-class-ports-t026.json
           if-no-files-found: ignore
