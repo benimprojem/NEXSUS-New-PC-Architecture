@@ -177,7 +177,7 @@ class WorkspaceTimingModel:
         self._cycle_reset(cycle)
         transfer = self.transfers[token]
         if transfer.cursor >= transfer.length:
-            return {"complete": True, "source_read_complete": True, "bytes": 0}
+            return {"source_read_complete": True, "bytes": 0}
         # One 64-bit beat per bank per cycle: up to 128 B/cycle. The final
         # partial beat is counted by bytes; it still consumes its bank port.
         remaining = transfer.length - transfer.cursor
@@ -203,7 +203,7 @@ class WorkspaceTimingModel:
         self._commit_ports(transfer.workspace, lanes, "read", cycle)
         transfer.cursor += bytes_this_step
         complete = transfer.cursor >= transfer.length
-        return {"complete": complete, "source_read_complete": complete,
+        return {"source_read_complete": complete,
                 "accepted": True, "bytes": bytes_this_step,
                 "ready_cycle": cycle + ACCESS_LATENCY}
 
